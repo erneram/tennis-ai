@@ -10,6 +10,7 @@ import type {
   Summary,
   TossModel,
 } from "@/api"
+import { PLACE } from "@/api"
 import type { Run } from "@/App"
 import { Tips } from "@/components/InputPanel"
 import { MomentTiles } from "@/components/MomentTiles"
@@ -58,7 +59,7 @@ export function ResultPanel({ config, run, current, previous, summary }: Props) 
 function Idle() {
   const steps = [
     "Elige un video de la demo o sube el tuyo, grabado de lado.",
-    "Pulsa Analizar saque: tarda unos 10 s, todo en esta computadora.",
+    `Pulsa Analizar saque: tarda unos 10 s, todo en ${PLACE}.`,
     "Mira hasta 3 puntos a mejorar, cada uno con su ejercicio y con qué tan seguro es.",
   ]
   return (
@@ -456,7 +457,7 @@ function SummaryPanel({ summary }: { summary: Summary }) {
             <dd className="mt-1 text-lg">{summary.next_focus}</dd>
           </div>
         </dl>
-        {summary.saved ? <p className="text-muted-foreground">✓ Guardado en esta computadora.</p> : null}
+        {summary.saved ? <p className="text-muted-foreground">✓ Guardado en {PLACE}.</p> : null}
       </div>
     </HUDFrame>
   )

@@ -1,4 +1,4 @@
-import type { Job } from "@/api"
+import { PLACE, type Job } from "@/api"
 import { HUDFrame } from "@/components/thegridcn/hud-frame"
 import { ProgressBar } from "@/components/thegridcn/progress-bar"
 import { Stepper } from "@/components/thegridcn/stepper"
@@ -21,7 +21,7 @@ export function ProgressPanel({ job }: { job: Job | null }) {
         <p aria-live="polite" className="text-lg">
           {job?.message || "Preparando el análisis…"}
         </p>
-        <p className="text-muted-foreground">Tarda unos 10 segundos. Todo ocurre en esta computadora.</p>
+        <p className="text-muted-foreground">Tarda unos 10 segundos. Todo ocurre en {PLACE}.</p>
 
         <div aria-hidden="true" className="mt-2 flex flex-col gap-3">
           <Skeleton className="h-4 w-48" />

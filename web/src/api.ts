@@ -126,12 +126,23 @@ export type Source = { file: File } | { demo: string }
 
 export const MOCK = import.meta.env.VITE_MOCK === "1"
 
+/** Opened on this computer (the presentation) or through a public URL: what the page says about
+ * where the analysis runs. */
+export const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+export const PLACE = LOCAL ? "esta computadora" : "el servidor de Serve Lab"
+
+/** An answer of the server that says what went wrong, in Spanish (FastAPI's `detail`). */
+export class ServerError extends Error {}
+
 /** The consent text the visitor accepts before uploading (src/components/ConsentDialog.tsx); the
  * server keeps this version next to each uploaded video. */
 export const CONSENT_VERSION = "2026-11-21"
 
 async function json<T>(res: Response): Promise<T> {
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  if (!res.ok) {
+    const detail = await res.json().then((b) => b?.detail, () => null)
+    throw typeof detail === "string" ? new ServerError(detail) : new Error(`HTTP ${res.status}`)
+  }
   return res.json() as Promise<T>
 }
 

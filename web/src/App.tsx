@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import {
+  LOCAL,
   MOCK,
+  ServerError,
   getConfig,
   getSummary,
   startAnalysis,
@@ -25,7 +27,9 @@ export type Run =
 const OFFLINE: Result = {
   kind: "error",
   title: "No pudimos analizar el video",
-  message: "No hay conexión con el servidor local. Revisa que Serve Lab esté abierto y vuelve a intentarlo.",
+  message: LOCAL
+    ? "No hay conexión con el servidor local. Revisa que Serve Lab esté abierto y vuelve a intentarlo."
+    : "No hay conexión con el servidor de Serve Lab. Revisa tu internet y vuelve a intentarlo.",
 }
 
 export default function App() {
@@ -44,7 +48,7 @@ export default function App() {
   useEffect(() => {
     getConfig()
       .then(setConfig)
-      .catch(() => toast.error("No hay conexión con el servidor local."))
+      .catch(() => toast.error(OFFLINE.message))
   }, [])
 
   async function analyze(source: Source) {
@@ -68,7 +72,8 @@ export default function App() {
       }
     } catch (err) {
       if (controller.signal.aborted) return
-      setRun({ status: "done", result: OFFLINE, attempt: null })
+      const result = err instanceof ServerError ? { ...OFFLINE, message: err.message } : OFFLINE
+      setRun({ status: "done", result, attempt: null })
       console.error(err)
     }
   }
@@ -131,7 +136,7 @@ export default function App() {
         leftText={
           <span className="flex items-center gap-2">
             <span aria-hidden="true" className="size-2 rounded-full bg-success" />
-            Local · sin internet
+            {LOCAL ? "Local · sin internet" : "En línea"}
           </span>
         }
         rightText={config ? `${config.model} · ${config.version}` : "Cargando modelo…"}

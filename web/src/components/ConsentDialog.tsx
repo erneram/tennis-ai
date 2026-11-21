@@ -9,6 +9,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
+const CONTACT = "ernestoascencio2005@gmail.com"
+
 interface Props {
   /** The file waiting for consent; the dialog is open while there is one. */
   file: File | null
@@ -66,8 +68,11 @@ export function ConsentDialog({ file, onAccept, onDecline }: Props) {
           <section>
             <h3 className="label-hud text-ink">Quién lo ve y cómo retirarlo</h3>
             <p className="mt-1">
-              Solo el equipo del proyecto. Si cambias de opinión, pídele al equipo que lo borre: lo borramos, y los
-              modelos que se entrenen después ya no lo usan.
+              Solo el equipo del proyecto. Si cambias de opinión, escribe a{" "}
+              <a className="break-all text-ink underline underline-offset-4" href={`mailto:${CONTACT}`}>
+                {CONTACT}
+              </a>{" "}
+              con el día y la hora en que lo subiste: lo borramos, y los modelos que se entrenen después ya no lo usan.
             </p>
           </section>
         </div>
