@@ -48,6 +48,7 @@ from core import ROOT, history
 from strokes.serve import baseline, model
 
 MAX_BYTES = 200 * 1024 * 1024
+MAX_WAITING = 3  # analyses queued or running; past it a public URL refuses new videos
 FILES = {f"{m}.jpg" for m in MOMENTS} | {"slow.mp4"}  # what a job folder may serve
 WEB_DIST = ROOT / "web" / "dist"
 UPLOADS = ROOT / "data" / "uploads"  # visitors' videos, with their consent; ignored by Git
@@ -78,6 +79,8 @@ def demo_video(name: str):
 @app.post("/api/analyze")
 async def analyze(request: Request):
     """Multipart `file` (a visitor's video) or JSON {"demo": name}. Returns the job to poll."""
+    if sum(state["status"] != "done" for state in list(JOBS.values())) >= MAX_WAITING:
+        raise HTTPException(503, "Hay varios videos en espera. Intenta otra vez en un minuto.")
     job = uuid.uuid4().hex[:12]
     folder = OUTPUT_DIR / job
     if request.headers.get("content-type", "").startswith("multipart/"):

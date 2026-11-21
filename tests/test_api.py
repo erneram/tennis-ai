@@ -262,3 +262,9 @@ def test_an_upload_needs_the_consent_and_keeps_it_with_the_video(api, monkeypatc
     wait(client, job)
     assert (uploads / job / "video.mov").read_bytes() == b"video"
     assert json.loads((uploads / job / "consent.json").read_text())["version"] == "2026-11-21"
+
+
+def test_a_full_queue_refuses_new_videos(api, monkeypatch):
+    monkeypatch.setattr(api, "JOBS", {str(n): {"status": "queued"} for n in range(api.MAX_WAITING)})
+    refused = TestClient(api.app).post("/api/analyze", json={"demo": "jc-s15.mp4"})
+    assert refused.status_code == 503 and "espera" in refused.json()["detail"]
