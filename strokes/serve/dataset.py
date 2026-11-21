@@ -37,8 +37,9 @@ TEST_PLAYERS = {"pro01"}
 # and a fourth professional (pro04, slow-motion videos found online, Nov 8). Scored by
 # eval/bias.py; trained on only through train.py --more (M1d), never pretrained on. YouTube
 # videos found on Nov 9: amateurs in filmed lessons (yt1 to yt3) and the real-speed serves of a
-# compilation of several professionals (pro05).
-NEW = ("ea-", "jc-post", "pro04", "pro05", "yt")
+# compilation of several professionals (pro05). p01: five test videos without a serve, filmed on
+# Nov 20 from the front with no racket or ball (valid 0), for strokes/serve/gate.py.
+NEW = ("ea-", "jc-post", "pro04", "pro05", "yt", "p01")
 
 
 def contact(keypoints: np.ndarray, fps: float) -> int:
