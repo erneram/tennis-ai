@@ -1,6 +1,8 @@
 import { CheckIcon } from "lucide-react"
+import { useState } from "react"
 import { toast } from "sonner"
 import type { Config } from "@/api"
+import { ConsentDialog } from "@/components/ConsentDialog"
 import { Chip } from "@/components/thegridcn/chip"
 import { FileUpload } from "@/components/thegridcn/file-upload"
 import { HUDFrame } from "@/components/thegridcn/hud-frame"
@@ -31,6 +33,14 @@ interface SessionProps {
 const VIDEO = /\.(mp4|mov)$/i
 
 export function InputPanel(p: Props) {
+  // Asked once per session (the panel remounts on "Empezar de nuevo"), before a video is chosen
+  const [agreed, setAgreed] = useState(false)
+  const [pending, setPending] = useState<File | null>(null)
+
+  function choose(file: File) {
+    p.onChoose({ kind: "file", file, url: URL.createObjectURL(file) })
+  }
+
   function onFiles(files: File[]) {
     const file = files[0]
     if (!file) return
@@ -38,7 +48,8 @@ export function InputPanel(p: Props) {
       toast.error("Elige un video .mp4 o .mov.")
       return
     }
-    p.onChoose({ kind: "file", file, url: URL.createObjectURL(file) })
+    if (agreed) choose(file)
+    else setPending(file)
   }
 
   const src = p.chosen?.kind === "file" ? p.chosen.url : p.chosen?.demo.video_url
@@ -116,6 +127,15 @@ export function InputPanel(p: Props) {
           </Accordion>
         </div>
       </HUDFrame>
+      <ConsentDialog
+        file={pending}
+        onAccept={() => {
+          setAgreed(true)
+          if (pending) choose(pending)
+          setPending(null)
+        }}
+        onDecline={() => setPending(null)}
+      />
     </aside>
   )
 }
@@ -138,7 +158,7 @@ export function SessionPanel(p: SessionProps) {
             autoComplete="off"
           />
         </label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
           <Button variant="outline" disabled={p.attempts === 0 || p.running || p.summarizing} onClick={p.onFinish}>
             {p.summarizing ? "Resumiendo…" : "Terminar sesión"}
           </Button>

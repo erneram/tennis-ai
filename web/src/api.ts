@@ -126,6 +126,10 @@ export type Source = { file: File } | { demo: string }
 
 export const MOCK = import.meta.env.VITE_MOCK === "1"
 
+/** The consent text the visitor accepts before uploading (src/components/ConsentDialog.tsx); the
+ * server keeps this version next to each uploaded video. */
+export const CONSENT_VERSION = "2026-11-21"
+
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   return res.json() as Promise<T>
@@ -153,6 +157,7 @@ export async function startAnalysis(source: Source): Promise<string> {
 function formData(file: File) {
   const data = new FormData()
   data.append("file", file)
+  data.append("consent", CONSENT_VERSION)
   return data
 }
 
