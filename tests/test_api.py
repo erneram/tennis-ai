@@ -1,6 +1,7 @@
 """The web app's API with the analysis replaced by a fixed answer."""
 
 import importlib
+import json
 import time
 
 import numpy as np
@@ -33,6 +34,18 @@ def api():
 
 
 @pytest.fixture(autouse=True)
+def uploads(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(api, "UPLOADS", tmp_path / "uploads")
+    return tmp_path / "uploads"
+
+
+def upload(client, name="a.mov"):
+    """An uploaded video, with the consent the page sends."""
+    video = {"file": (name, b"video")}
+    return client.post("/api/analyze", files=video, data={"consent": "2026-11-21"}).json()["job"]
+
+
+@pytest.fixture(autouse=True)
 def levels(monkeypatch):
     service = importlib.import_module("app.service")
     monkeypatch.setattr(service, "POINTS", POINTS)
@@ -60,7 +73,7 @@ def analyzed(api, monkeypatch, tmp_path, **changed) -> dict:
     monkeypatch.setattr(api, "analysis", lambda path, progress: {
         "answer": answer(**changed), "images": images, "slow": str(slow), "seconds": 4})  # fmt: skip
     client = TestClient(api.app)
-    job = client.post("/api/analyze", files={"file": ("a.mov", b"video")}).json()["job"]
+    job = upload(client)
     return wait(client, job)["result"]
 
 
@@ -84,7 +97,7 @@ def test_an_uploaded_video_gives_the_points_its_moments_and_slow_motion(api, mon
 
     monkeypatch.setattr(api, "analysis", analysis)
     client = TestClient(api.app)
-    job = client.post("/api/analyze", files={"file": ("a.mov", b"video")}).json()["job"]
+    job = upload(client)
     result = wait(client, job)["result"]
     assert result["kind"] == "feedback" and result["seconds"] == 4.0
     assert result["title"] == "A mejorar: brazo al impacto, aterrizaje y brazo que lanza"
@@ -208,7 +221,7 @@ def test_seeds_that_disagree_give_low_confidence(api):
 def test_a_retake_an_unknown_demo_and_a_forged_summary(api, monkeypatch):
     monkeypatch.setattr(api, "analysis", lambda path, progress: {"retake": "Graba de lado."})
     client = TestClient(api.app)
-    job = client.post("/api/analyze", files={"file": ("a.mp4", b"video")}).json()["job"]
+    job = upload(client, "a.mp4")
     assert wait(client, job)["result"] == {
         "kind": "retake", "title": "Necesitamos una nueva grabación", "message": "Graba de lado."
     }  # fmt: skip
@@ -238,3 +251,14 @@ def test_the_summary_counts_each_point_over_the_session(api):
     summary = client.post("/api/summary", json={"player": "", "attempts": [clear]}).json()
     assert summary["text"] == "En 1 intento(s) no vimos un problema claro."
     assert summary["focus_label"] == "Repetir el mismo saque"
+
+
+def test_an_upload_needs_the_consent_and_keeps_it_with_the_video(api, monkeypatch, uploads):
+    monkeypatch.setattr(api, "analysis", lambda path, progress: {"retake": "Graba de lado."})
+    client = TestClient(api.app)
+    refused = client.post("/api/analyze", files={"file": ("a.mov", b"video")})
+    assert refused.status_code == 400 and not uploads.exists()
+    job = upload(client)
+    wait(client, job)
+    assert (uploads / job / "video.mov").read_bytes() == b"video"
+    assert json.loads((uploads / job / "consent.json").read_text())["version"] == "2026-11-21"

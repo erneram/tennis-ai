@@ -3,13 +3,17 @@
 uv run python -m app.api [--demo]     # http://127.0.0.1:7860 (build web/ first: npm run build)
 
 An analysis runs in a background thread; the page polls its job for progress and the result.
+An uploaded video is kept in data/uploads/<job>/ with the consent the visitor accepted on the page
+(consent.json: its version and when), so it can be used to train the models; the page asks first.
 """
 
+import json
 import re
 import shutil
 import threading
 import uuid
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 import cv2
@@ -46,6 +50,7 @@ from strokes.serve import baseline, model
 MAX_BYTES = 200 * 1024 * 1024
 FILES = {f"{m}.jpg" for m in MOMENTS} | {"slow.mp4"}  # what a job folder may serve
 WEB_DIST = ROOT / "web" / "dist"
+UPLOADS = ROOT / "data" / "uploads"  # visitors' videos, with their consent; ignored by Git
 
 app = FastAPI(title="Serve Lab", docs_url=None, redoc_url=None, openapi_url=None)
 JOBS: dict[str, dict] = {}
@@ -76,14 +81,22 @@ async def analyze(request: Request):
     job = uuid.uuid4().hex[:12]
     folder = OUTPUT_DIR / job
     if request.headers.get("content-type", "").startswith("multipart/"):
-        upload = (await request.form()).get("file")
+        form = await request.form()
+        upload, consent = form.get("file"), form.get("consent")
         if not isinstance(upload, UploadFile):
             raise HTTPException(400, "Falta el video.")
+        if not isinstance(consent, str) or not consent.strip():
+            raise HTTPException(400, "Falta aceptar el uso del video.")
         if (upload.size or 0) > MAX_BYTES:
             raise HTTPException(413, "El video pesa más de 200 MB: graba un solo saque.")
         suffix = Path(upload.filename or "").suffix.lower()
         folder.mkdir()
-        path = folder / f"video{suffix if suffix in ('.mp4', '.mov', '.m4v') else '.mp4'}"
+        kept = UPLOADS / job
+        kept.mkdir(parents=True)
+        accepted = {"version": consent.strip()[:40],
+                    "accepted_at": datetime.now(UTC).isoformat(timespec="seconds")}  # fmt: skip
+        (kept / "consent.json").write_text(json.dumps(accepted))
+        path = kept / f"video{suffix if suffix in ('.mp4', '.mov', '.m4v') else '.mp4'}"
         with path.open("wb") as out:
             shutil.copyfileobj(upload.file, out)
     else:

@@ -19,6 +19,7 @@ data/processed/
 data/history/
 data/demo/
 data/external/
+data/uploads/
 *.mp4
 *.mov
 
