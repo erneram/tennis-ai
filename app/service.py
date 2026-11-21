@@ -3,7 +3,8 @@ cache. Used by the web app's API (app/api.py).
 
 One analysis: MediaPipe finds the body in every frame (core.pose), the serve model says whether
 the tossing arm drops early and which joints and moments the answer rests on
-(strokes/serve/model.py), and the frames around contact become key moments and a slow motion with
+(strokes/serve/model.py), the gate asks for another video when there is no serve to judge
+(strokes/serve/gate.py), and the frames around contact become key moments and a slow motion with
 the skeleton drawn. The answer is a list of up to MAX_POINTS points to improve (points): the
 tossing arm and the aspects of the body in experiments/serve/points.csv (eval/body.py --levels),
 each with how often it was right on validation, its level (LEVELS) and its drill; and the other
@@ -30,13 +31,14 @@ import numpy as np
 from core import ROOT, load_config, pose, video
 from core.analysis import InsufficientEvidence, check_video, label, resize
 from strokes import base
-from strokes.serve import body, dataset, model
+from strokes.serve import body, dataset, gate, model
 
 CONFIG = load_config()
 STROKE = base.get("serve")
 DRILLS = {d["id"]: d for d in base.load(STROKE, "drills.yaml")["drills"]}
 MODEL = model.load(CONFIG["serve"]["model"])
-WEIGHTS = (model.baseline.RESULTS / f"{MODEL['name']}.pt").read_bytes()
+GATE = gate.load()
+WEIGHTS = (model.baseline.RESULTS / f"{MODEL['name']}.pt").read_bytes() + gate.PATH.read_bytes()
 CONFIDENCE = {"high": "alta", "medium": "media", "low": "baja"}
 OUTPUT_DIR = Path(tempfile.mkdtemp(prefix="servelab-"))
 MIN_FOUND = 0.5  # share of frames with a person, under which the video is recorded again
@@ -163,7 +165,7 @@ UNCHECKED = [text for aspect, text in {
     "racket_drop": "la caída de la raqueta", "arm_at_contact": "el brazo al impacto",
     "landing": "el aterrizaje"}.items() if aspect not in POINTS]  # fmt: skip
 LEGS = ("legs", "landing")  # aspects read from the legs: they need them seen
-ANSWER = 5  # what a saved answer holds (5: a retake in plain words); a new one remakes the cache
+ANSWER = 6  # what a saved answer holds (6: the gate's retake); a new one remakes the cache
 # Each key moment: its name, the aspect it shows and the part of the body drawn in orange
 MOMENTS = {"bend": ("Piernas flexionadas", "legs", "legs"),
            "arm_up": ("Brazo que lanza arriba", None, "toss"),
@@ -532,6 +534,10 @@ def run_analysis(video_path, progress) -> dict:
         return {"retake": "No alcanzamos a ver bien tus brazos cuando le pegas a la pelota. Graba "
                           "de lado, con más luz y sin que nada tape el brazo."}  # fmt: skip
     x, mask = dataset.window(poses["keypoints"], poses["fps"], answer["contact"])
+    answer["judgeable"] = float(gate.probability(GATE, x[None], mask[None])[0])
+    if answer["judgeable"] < GATE["threshold"] or not gate.tossed(x):
+        return {"retake": "No vemos un saque que podamos juzgar. Graba de lado, con raqueta y "
+                          "pelota, el saque completo: lanzamiento, golpe y aterrizaje."}  # fmt: skip
     values = body.measures(x[None], mask[None], audited=True)
     answer["toss_height"] = float(body.toss_height(x[None], mask[None])[0])
     answer["body"] = {aspect: float(values[aspect][0]) for aspect in BODY_TEXT}
