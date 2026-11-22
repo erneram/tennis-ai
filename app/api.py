@@ -3,8 +3,10 @@
 uv run python -m app.api [--demo]     # http://127.0.0.1:7860 (build web/ first: npm run build)
 
 An analysis runs in a background thread; the page polls its job for progress and the result.
-An uploaded video is kept in data/uploads/<job>/ with the consent the visitor accepted on the page
-(consent.json: its version and when), so it can be used to train the models; the page asks first.
+An uploaded video is kept in data/uploads/untrained/<job>/up<job>.<ext> with the consent the
+visitor accepted on the page (consent.json: its version and when), so it can be used to train the
+models, and a line in data/uploads/log.md; the page asks first. What happens to it next, and how to
+delete it: docs/videos-subidos.md.
 """
 
 import json
@@ -52,6 +54,14 @@ MAX_WAITING = 3  # analyses queued or running; past it a public URL refuses new 
 FILES = {f"{m}.jpg" for m in MOMENTS} | {"slow.mp4"}  # what a job folder may serve
 WEB_DIST = ROOT / "web" / "dist"
 UPLOADS = ROOT / "data" / "uploads"  # visitors' videos, with their consent; ignored by Git
+LOG_HEADER = """# Videos subidos
+
+Un renglón por evento, del más viejo al más nuevo. `subido` lo escribe la app; `entrenado`, `sin usar`
+y `borrado`, quien sigue docs/videos-subidos.md.
+
+| fecha (UTC) | video | evento | detalle |
+|---|---|---|---|
+"""
 
 app = FastAPI(title="Serve Lab", docs_url=None, redoc_url=None, openapi_url=None)
 JOBS: dict[str, dict] = {}
@@ -94,14 +104,15 @@ async def analyze(request: Request):
             raise HTTPException(413, "El video pesa más de 200 MB: graba un solo saque.")
         suffix = Path(upload.filename or "").suffix.lower()
         folder.mkdir()
-        kept = UPLOADS / job
+        kept = UPLOADS / "untrained" / job
         kept.mkdir(parents=True)
         accepted = {"version": consent.strip()[:40],
                     "accepted_at": datetime.now(UTC).isoformat(timespec="seconds")}  # fmt: skip
         (kept / "consent.json").write_text(json.dumps(accepted))
-        path = kept / f"video{suffix if suffix in ('.mp4', '.mov', '.m4v') else '.mp4'}"
+        path = kept / f"up{job}{suffix if suffix in ('.mp4', '.mov', '.m4v') else '.mp4'}"
         with path.open("wb") as out:
             shutil.copyfileobj(upload.file, out)
+        log_upload(job, accepted, upload.filename, path.stat().st_size)
     else:
         try:
             body = await request.json()
@@ -115,6 +126,19 @@ async def analyze(request: Request):
     JOBS[job] = {"status": "queued", "step": 0, "progress": 0.0, "message": "En espera…"}
     threading.Thread(target=run_job, args=(job, path), daemon=True).start()
     return {"job": job}
+
+
+def log_upload(job: str, accepted: dict, name: str | None, size: int):
+    """A line in data/uploads/log.md for the uploaded video: what the visitor sent, a table cell."""
+
+    def cell(text):
+        return re.sub(r"[^\w. -]", "_", text or "")[:80]
+
+    with (UPLOADS / "log.md").open("a") as log:
+        if log.tell() == 0:
+            log.write(LOG_HEADER)
+        log.write(f"| {accepted['accepted_at']} | {job} | subido | {cell(name)}, {size / 1e6:.1f} MB, "
+                  f"consentimiento {cell(accepted['version'])} |\n")  # fmt: skip
 
 
 def run_job(job: str, path: Path):

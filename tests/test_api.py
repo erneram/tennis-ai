@@ -258,10 +258,16 @@ def test_an_upload_needs_the_consent_and_keeps_it_with_the_video(api, monkeypatc
     client = TestClient(api.app)
     refused = client.post("/api/analyze", files={"file": ("a.mov", b"video")})
     assert refused.status_code == 400 and not uploads.exists()
-    job = upload(client)
+    job, other = upload(client), upload(client, name="mi|saque.mov")
     wait(client, job)
-    assert (uploads / job / "video.mov").read_bytes() == b"video"
-    assert json.loads((uploads / job / "consent.json").read_text())["version"] == "2026-11-21"
+    wait(client, other)
+    kept = uploads / "untrained" / job
+    assert (kept / f"up{job}.mov").read_bytes() == b"video"
+    assert json.loads((kept / "consent.json").read_text())["version"] == "2026-11-21"
+    log = (uploads / "log.md").read_text()
+    assert log.startswith("# Videos subidos") and log.count("| subido |") == 2
+    assert f"| {job} | subido | a.mov, 0.0 MB, consentimiento 2026-11-21 |" in log
+    assert f"| {other} | subido | mi_saque.mov," in log  # the visitor's name cannot break the table
 
 
 def test_a_full_queue_refuses_new_videos(api, monkeypatch):
