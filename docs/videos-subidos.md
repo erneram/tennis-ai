@@ -13,7 +13,7 @@ Qué pasa con un video que alguien sube a la app, cómo entra al entrenamiento y
 
 `<job>` es el código al azar que la app le da a cada video (12 letras y números). No dice quién es la persona.
 
-La app escribe en `log.md` el evento `subido`: la fecha (UTC), el nombre original del archivo, el tamaño y la versión del consentimiento. Quien sigue esta guía agrega los demás eventos a mano, al final de la tabla:
+La app escribe en `log.md` el evento `subido`: la fecha (UTC), el nombre original del archivo, el tamaño y la versión del consentimiento. Si el video es idéntico, byte por byte, a uno ya guardado en `data/uploads/` o a uno de `data/raw/` o `data/demo/`, la app lo analiza igual pero no lo guarda, y escribe `repetido` con el nombre del video al que es igual. Quien sigue esta guía agrega los demás eventos a mano, al final de la tabla:
 
 | evento | cuándo |
 |---|---|
@@ -34,6 +34,8 @@ Cuando toque ("usa los videos sin entrenar y entrena el modelo"), para cada carp
    ```
 
    Si `find` no encuentra ningún saque, el video no sirve. Muévelo a `trained/` (paso 9) con el evento `sin usar`.
+
+   Una copia comprimida de otro video (por ejemplo, reenviada por chat) no es idéntica byte por byte, así que la app la guarda. Para encontrarlas, compara el movimiento de las muñecas de cada video con el de los demás subidos y con `data/processed/pose/`. Usa solo el de mejor calidad y marca los otros `sin usar` con "copia de `<job>`".
 3. **Puntos del cuerpo** de cada clip. Revisa la imagen: MediaPipe puede seguir a otra persona.
 
    ```bash
@@ -41,7 +43,7 @@ Cuando toque ("usa los videos sin entrenar y entrena el modelo"), para cada carp
    ```
 
 4. **Agrega a la persona** en `data/annotations/players.csv`. El ID es `up<job>`. Mano: la que se ve en el video. Nivel: el que vean los dos. `consent_recording` es `yes` y `consent_image` es `no`, porque el texto que aceptó promete no publicar el video ni sus cuadros. En `notes` va algo como "Aceptó el consentimiento 2026-11-21 de la app el 2026-11-22T02:11:46Z (data/uploads)".
-5. **Etiquetas.** Los dos miembros etiquetan cada clip por su cuenta y comparan, igual que los demás videos (guía en `data/README.md`). Un clip que no se puede juzgar lleva `valid` 0: también le sirve al gate.
+5. **Etiquetas.** Las pone Claude, a pedido del equipo, como con `p01`. Mira los cuadros de cada clip y escribe su renglón directo en `eval/serve/labels.csv` (guía en `data/README.md`), con `notes` que empiecen con `claude: labeled by Claude at the team's request on <fecha>` y digan qué se ve. Así la evaluación puede separar esas etiquetas de las del equipo. Un clip que no se puede juzgar lleva `valid` 0: también le sirve al gate. Antes de mirar los cuadros, revisa que el consentimiento del video cubra que los vea una IA. Si no lo cubre, los etiquetan los dos miembros con la herramienta:
 
    ```bash
    uv run python -m eval.label      # http://127.0.0.1:7861, lista solo los clips nuevos
