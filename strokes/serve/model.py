@@ -30,10 +30,14 @@ from strokes.serve import baseline, dataset, train
 BIN = 8  # frames of one occluded stretch: 0.27 s at 30 fps
 STARTS = np.arange(0, dataset.BEFORE + 1 + dataset.AFTER, BIN)  # 8 stretches of the 64 frames
 STANCE = 16  # first frames of the window (0.53 s): the player stands, before the toss
-# Shoulder width (shoulder_width) under which the app asks for a new recording. Our 44 videos: 0.17
-# to 0.36 in 5 the team could not judge, 0.47 or more in every judgeable one; 79 % of the THETIS
-# serves, filmed from in front of the player, are under it.
-MIN_SHOULDERS = 0.4
+# Shoulder width (shoulder_width) under which the app asks for a new recording. It was 0.4 while
+# every judgeable serve of our first 44 videos measured 0.47 or more. On the 271 labeled videos of
+# Nov 22, 3 of the 167 judgeable serves are under 0.4 and 1 under 0.31, and a team video filmed from
+# the side measured 0.37 and was sent back. With the gate behind it, no video the team could not
+# judge passes at 0.31 that 0.4 stopped (at 0.28 jc-post3-s06, 0.29, would). THETIS (camera in
+# front of the player): 68 % of the serves are under 0.31 (79 % under 0.4); with the gate the app
+# answers 46 of 489 (43 at 0.4).
+MIN_SHOULDERS = 0.31
 # The joints of train.ARMS after train.arms: the tossing arm is the left one
 PARTS = [
     f"{arm} {joint}" for arm in ("tossing", "racket") for joint in ("shoulder", "elbow", "wrist")
