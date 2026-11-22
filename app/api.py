@@ -9,6 +9,7 @@ models, and a line in data/uploads/log.md; the page asks first. What happens to 
 delete it: docs/videos-subidos.md.
 """
 
+import filecmp
 import json
 import re
 import shutil
@@ -54,10 +55,12 @@ MAX_WAITING = 3  # analyses queued or running; past it a public URL refuses new 
 FILES = {f"{m}.jpg" for m in MOMENTS} | {"slow.mp4"}  # what a job folder may serve
 WEB_DIST = ROOT / "web" / "dist"
 UPLOADS = ROOT / "data" / "uploads"  # visitors' videos, with their consent; ignored by Git
+TRAINED_ON = (ROOT / "data" / "raw", ROOT / "data" / "demo")  # an upload equal to one is not kept
 LOG_HEADER = """# Videos subidos
 
-Un renglón por evento, del más viejo al más nuevo. `subido` lo escribe la app; `entrenado`, `sin usar`
-y `borrado`, quien sigue docs/videos-subidos.md.
+Un renglón por evento, del más viejo al más nuevo. `subido` y `repetido` (igual a un video ya
+guardado: se analiza pero no se guarda) los escribe la app; `entrenado`, `sin usar` y `borrado`,
+quien sigue docs/videos-subidos.md.
 
 | fecha (UTC) | video | evento | detalle |
 |---|---|---|---|
@@ -104,15 +107,18 @@ async def analyze(request: Request):
             raise HTTPException(413, "El video pesa más de 200 MB: graba un solo saque.")
         suffix = Path(upload.filename or "").suffix.lower()
         folder.mkdir()
-        kept = UPLOADS / "untrained" / job
-        kept.mkdir(parents=True)
-        accepted = {"version": consent.strip()[:40],
-                    "accepted_at": datetime.now(UTC).isoformat(timespec="seconds")}  # fmt: skip
-        (kept / "consent.json").write_text(json.dumps(accepted))
-        path = kept / f"up{job}{suffix if suffix in ('.mp4', '.mov', '.m4v') else '.mp4'}"
+        path = folder / f"up{job}{suffix if suffix in ('.mp4', '.mov', '.m4v') else '.mp4'}"
         with path.open("wb") as out:
             shutil.copyfileobj(upload.file, out)
-        log_upload(job, accepted, upload.filename, path.stat().st_size)
+        accepted = {"version": consent.strip()[:40],
+                    "accepted_at": datetime.now(UTC).isoformat(timespec="seconds")}  # fmt: skip
+        same = copy_of(path)
+        if same is None:
+            kept = UPLOADS / "untrained" / job
+            kept.mkdir(parents=True)
+            (kept / "consent.json").write_text(json.dumps(accepted))
+            path = Path(shutil.move(path, kept / path.name))
+        log_upload(job, accepted, upload.filename, path.stat().st_size, same)
     else:
         try:
             body = await request.json()
@@ -128,7 +134,17 @@ async def analyze(request: Request):
     return {"job": job}
 
 
-def log_upload(job: str, accepted: dict, name: str | None, size: int):
+def copy_of(path: Path) -> Path | None:
+    """A video already kept (data/uploads) or trained on with the same bytes as the upload."""
+    size = path.stat().st_size
+    for other in (p for folder in (UPLOADS, *TRAINED_ON) for p in folder.rglob("*")):
+        same_size = other.is_file() and other.stat().st_size == size
+        if same_size and filecmp.cmp(other, path, shallow=False):
+            return other
+    return None
+
+
+def log_upload(job: str, accepted: dict, name: str | None, size: int, same: Path | None):
     """A line in data/uploads/log.md for the uploaded video: what the visitor sent, a table cell."""
 
     def cell(text):
@@ -137,8 +153,9 @@ def log_upload(job: str, accepted: dict, name: str | None, size: int):
     with (UPLOADS / "log.md").open("a") as log:
         if log.tell() == 0:
             log.write(LOG_HEADER)
-        log.write(f"| {accepted['accepted_at']} | {job} | subido | {cell(name)}, {size / 1e6:.1f} MB, "
-                  f"consentimiento {cell(accepted['version'])} |\n")  # fmt: skip
+        event, also = ("repetido", f", igual a {same.name}") if same else ("subido", "")
+        log.write(f"| {accepted['accepted_at']} | {job} | {event} | {cell(name)}, {size / 1e6:.1f} MB, "
+                  f"consentimiento {cell(accepted['version'])}{also} |\n")  # fmt: skip
 
 
 def run_job(job: str, path: Path):

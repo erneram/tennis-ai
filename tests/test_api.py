@@ -36,12 +36,13 @@ def api():
 @pytest.fixture(autouse=True)
 def uploads(api, monkeypatch, tmp_path):
     monkeypatch.setattr(api, "UPLOADS", tmp_path / "uploads")
+    monkeypatch.setattr(api, "TRAINED_ON", (tmp_path / "raw",))
     return tmp_path / "uploads"
 
 
-def upload(client, name="a.mov"):
+def upload(client, name="a.mov", content=b"video"):
     """An uploaded video, with the consent the page sends."""
-    video = {"file": (name, b"video")}
+    video = {"file": (name, content)}
     return client.post("/api/analyze", files=video, data={"consent": "2026-11-21"}).json()["job"]
 
 
@@ -258,7 +259,7 @@ def test_an_upload_needs_the_consent_and_keeps_it_with_the_video(api, monkeypatc
     client = TestClient(api.app)
     refused = client.post("/api/analyze", files={"file": ("a.mov", b"video")})
     assert refused.status_code == 400 and not uploads.exists()
-    job, other = upload(client), upload(client, name="mi|saque.mov")
+    job, other = upload(client), upload(client, name="mi|saque.mov", content=b"other")
     wait(client, job)
     wait(client, other)
     kept = uploads / "untrained" / job
@@ -268,6 +269,26 @@ def test_an_upload_needs_the_consent_and_keeps_it_with_the_video(api, monkeypatc
     assert log.startswith("# Videos subidos") and log.count("| subido |") == 2
     assert f"| {job} | subido | a.mov, 0.0 MB, consentimiento 2026-11-21 |" in log
     assert f"| {other} | subido | mi_saque.mov," in log  # the visitor's name cannot break the table
+
+
+def test_a_repeated_video_is_analyzed_but_not_kept_again(api, monkeypatch, uploads, tmp_path):
+    seen = []
+
+    def analysis(path, progress):
+        seen.append(path)
+        return {"retake": "Graba de lado."}
+
+    monkeypatch.setattr(api, "analysis", analysis)
+    (tmp_path / "raw").mkdir()
+    (tmp_path / "raw" / "jc-s1.mp4").write_bytes(b"trained")
+    client = TestClient(api.app)
+    first, again, trained = upload(client), upload(client), upload(client, content=b"trained")
+    for job in (first, again, trained):
+        assert wait(client, job)["result"]["kind"] == "retake"
+    assert len(seen) == 3 and sorted(p.name for p in (uploads / "untrained").iterdir()) == [first]
+    log = (uploads / "log.md").read_text()
+    assert f"| {again} | repetido | a.mov," in log and f"igual a up{first}.mov |" in log
+    assert f"| {trained} | repetido |" in log and log.rstrip().endswith("igual a jc-s1.mp4 |")
 
 
 def test_a_full_queue_refuses_new_videos(api, monkeypatch):
