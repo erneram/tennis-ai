@@ -421,7 +421,7 @@ What it found:
 ## Privacy
 
 - Videos and player histories stay in ignored folders under `data/`. Nothing leaves the computer: the app listens only on `127.0.0.1`, and the Gradio labeling tool (`eval/label.py`) has its analytics disabled.
-- Before a visitor's video is chosen, the page asks them to read and accept how it is used (`web/src/components/ConsentDialog.tsx`): to analyze the serve and to train the models, never published, sold or used to expose the person, and deleted on request. The API refuses an upload without that consent and keeps the video in `data/uploads/<job>/` (ignored by Git) with `consent.json`: the version of the text (`CONSENT_VERSION` in `web/src/api.ts`) and when it was accepted. Demo videos need no consent.
+- Before a visitor's video is chosen, the page asks them to read and accept how it is used (`web/src/components/ConsentDialog.tsx`): to analyze the serve and to train the models, never published, sold or used to expose the person, and deleted on request. The API refuses an upload without that consent and keeps the video in `data/uploads/untrained/<job>/` (ignored by Git) with `consent.json`: the version of the text (`CONSENT_VERSION` in `web/src/api.ts`) and when it was accepted, plus a line in `data/uploads/log.md`. Demo videos need no consent. How those videos are trained on, moved to `data/uploads/trained/` and deleted on request: [docs/videos-subidos.md](docs/videos-subidos.md).
 
 ## Tests
 
