@@ -165,7 +165,7 @@ UNCHECKED = [text for aspect, text in {
     "racket_drop": "la caída de la raqueta", "arm_at_contact": "el brazo al impacto",
     "landing": "el aterrizaje"}.items() if aspect not in POINTS]  # fmt: skip
 LEGS = ("legs", "landing")  # aspects read from the legs: they need them seen
-ANSWER = 6  # what a saved answer holds (6: the gate's retake); a new one remakes the cache
+ANSWER = 7  # what a saved answer holds (7: pose's second look); a new one remakes the cache
 # Each key moment: its name, the aspect it shows and the part of the body drawn in orange
 MOMENTS = {"bend": ("Piernas flexionadas", "legs", "legs"),
            "arm_up": ("Brazo que lanza arriba", None, "toss"),
