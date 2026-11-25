@@ -184,7 +184,7 @@ DEMO_FOLDERS: set[Path] = set()  # cache folders of the demo videos; visitors' v
 
 RECORDING_TIPS = """**Cómo grabar el saque** (guía completa: docs/grabacion.md)
 - Teléfono horizontal, a la altura del pecho y recto, a unos 6 m, lente 1x sin zoom.
-- De lado: la cámara mira tu pecho, sobre la prolongación de la línea de fondo.
+- De lado: la cámara mira tu pecho o tu espalda, sobre la prolongación de la línea de fondo.
 - Todo el cuerpo y la raqueta arriba dentro del cuadro, sin el sol detrás de ti.
 - Un solo saque por video, de 4 a 8 segundos, a 1080p y 60 fps."""
 
@@ -529,7 +529,8 @@ def run_analysis(video_path, progress) -> dict:
                           "brazo que lanza y la raqueta arriba dentro del cuadro."}  # fmt: skip
     if answer["shoulders"] < model.MIN_SHOULDERS:
         return {"retake": "La cámara no te ve de lado: un hombro tapa al otro. Graba de lado, con la "
-                          "cámara mirando tu pecho, sobre la prolongación de la línea de fondo."}  # fmt: skip
+                          "cámara mirando tu pecho o tu espalda, sobre la prolongación de la línea "
+                          "de fondo."}  # fmt: skip
     if answer["seen"] < MIN_SEEN:
         return {"retake": "No alcanzamos a ver bien tus brazos cuando le pegas a la pelota. Graba "
                           "de lado, con más luz y sin que nada tape el brazo."}  # fmt: skip

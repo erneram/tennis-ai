@@ -25,7 +25,7 @@ export const config: Config = {
   ],
   tips: [
     "Teléfono horizontal, a la altura del pecho y recto, a unos 6 m, lente 1x sin zoom.",
-    "De lado: la cámara mira tu pecho, sobre la prolongación de la línea de fondo.",
+    "De lado: la cámara mira tu pecho o tu espalda, sobre la prolongación de la línea de fondo.",
     "Todo el cuerpo y la raqueta arriba dentro del cuadro, sin el sol detrás de ti.",
     "Un solo saque por video, de 4 a 8 segundos, a 1080p y 60 fps.",
   ],
