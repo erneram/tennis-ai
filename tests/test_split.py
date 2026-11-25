@@ -20,7 +20,7 @@ def test_one_candidate_per_toss_at_the_highest_wrist():
     wrist[400:403] = 40  # 0.2 s: an arm raised, not a toss
     points[200:210] = np.nan  # no one found
     frames = np.arange(len(points)) * 4  # a 60 fps video sampled at 15
-    found = split.candidates(60.0, frames, points)
+    found = split.candidates(np.arange(frames[-1] + 1) / 60, frames, points)
     assert [c["frame"] for c in found] == [85 * 4, 310 * 4]
     assert found[0]["seconds"] == round(85 * 4 / 60, 3) and found[0]["height"] == 1.0
 

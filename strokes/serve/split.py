@@ -14,8 +14,8 @@ seconds, so it does not stay on such a bag while the player serves.
 
 cut: data/raw/<name>-sNN.mp4 for every candidate not in --drop, plus --add (seconds of serves the
 check found missing), from BEFORE seconds before the top of the toss to AFTER seconds after it:
-H.264 with the phone's rotation applied (ffmpeg). Appends clip, source and times to cuts.csv next
-to the source video. Never overwrites a clip.
+H.264 at a constant frame rate with the phone's rotation applied (ffmpeg). Appends clip, source and
+times to cuts.csv next to the source video. Never overwrites a clip.
 
 retime: for slow-motion videos (professionals' serves found online), one clip per span given by
 hand, played back at real speed so the dataset's 30 fps and its 1.6 s before contact are real
@@ -77,8 +77,9 @@ def follow(path: Path) -> tuple[float, np.ndarray, np.ndarray]:
     return info.fps, np.array(frames), np.array(points, dtype=float)
 
 
-def candidates(fps: float, frames: np.ndarray, points: np.ndarray) -> list[dict]:
-    """One candidate per toss: seconds and frame of the highest wrist, seconds up and height."""
+def candidates(times: np.ndarray, frames: np.ndarray, points: np.ndarray) -> list[dict]:
+    """One candidate per toss: seconds and frame of the highest wrist, seconds up and height.
+    times: seconds of every frame of the video (video.frame_times)."""
     shoulders = points[:, [JOINT["left_shoulder"], JOINT["right_shoulder"]]].mean(1)
     hips = points[:, [JOINT["left_hip"], JOINT["right_hip"]]].mean(1)
     torso = np.linalg.norm(shoulders - hips, axis=1)
@@ -92,11 +93,11 @@ def candidates(fps: float, frames: np.ndarray, points: np.ndarray) -> list[dict]
     up = np.flatnonzero(height >= dataset.TOSS)
     found = []
     for run in np.split(up, np.flatnonzero(np.diff(up) > GAP * RATE) + 1) if len(up) else []:
-        seconds_up = (run[-1] - run[0] + 1) / RATE
+        seconds_up = times[frames[run[-1]]] - times[frames[run[0]]] + 1 / RATE
         if seconds_up < MIN_UP:
             continue
         top = run[0] + int(height[run[0] : run[-1] + 1].argmax())
-        candidate = {"seconds": round(frames[top] / fps, 3), "frame": int(frames[top]),
+        candidate = {"seconds": round(times[frames[top]], 3), "frame": int(frames[top]),
                      "up": round(seconds_up, 2), "height": round(float(height[top]), 2)}  # fmt: skip
         if found and candidate["seconds"] - found[-1]["seconds"] < APART:
             if candidate["up"] > found[-1]["up"]:  # one serve: keep the longest stretch up
@@ -106,13 +107,14 @@ def candidates(fps: float, frames: np.ndarray, points: np.ndarray) -> list[dict]
     return found
 
 
-def check_image(path: Path, fps: float, frames: np.ndarray, points: np.ndarray,
+def check_image(path: Path, times: np.ndarray, frames: np.ndarray, points: np.ndarray,
                 found: list[dict], out: Path) -> None:  # fmt: skip
     """Each candidate in a row: MOMENTS around the top of the toss, cropped to the player."""
     wanted: dict[int, list[tuple[int, int]]] = {}
     for n, c in enumerate(found):
         for m, offset in enumerate(MOMENTS):
-            wanted.setdefault(max(0, c["frame"] + round(offset * fps)), []).append((n, m))
+            at = min(int(np.searchsorted(times, times[c["frame"]] + offset)), len(times) - 1)
+            wanted.setdefault(at, []).append((n, m))
     tiles = {}
     for i, frame in video.iter_frames(path):
         if i > max(wanted, default=-1):
@@ -139,9 +141,10 @@ def find(paths: list[Path]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for path in paths:
         fps, frames, points = follow(path)
-        found = candidates(fps, frames, points)
+        times = video.frame_times(path)
+        found = candidates(times, frames, points)
         (OUT / f"{path.stem}.json").write_text(json.dumps({"fps": fps, "candidates": found}))
-        check_image(path, fps, frames, points, found, OUT / f"{path.stem}.jpg")
+        check_image(path, times, frames, points, found, OUT / f"{path.stem}.jpg")
         print(f"{path.name}: {len(found)} candidates, check {OUT / path.stem}.jpg", flush=True)
 
 
@@ -158,8 +161,8 @@ def cut(path: Path, name: str, drop: set[int], add: list[float]) -> None:
         start = max(0.0, top - BEFORE)
         subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-i", str(path),
                         "-t", f"{top + AFTER - start:.3f}", "-map", "0:v:0", "-map", "0:a:0?",
-                        "-c:v", "libx264", "-crf", "18", "-preset", "fast", "-pix_fmt", "yuv420p",
-                        "-c:a", "aac", "-movflags", "+faststart", str(clip)], check=True)  # fmt: skip
+                        "-fps_mode", "cfr", "-c:v", "libx264", "-crf", "18", "-preset", "fast",
+                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(clip)], check=True)  # fmt: skip
         with log.open("a") as file:
             file.write(f"{clip.name},{path.name},{top:.3f},{start:.3f},{top + AFTER:.3f}\n")
         print(f"{clip.name}: {path.name} at {top:.2f} s", flush=True)

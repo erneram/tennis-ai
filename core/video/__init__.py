@@ -1,5 +1,6 @@
 """Video loading and frame extraction."""
 
+import subprocess
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from itertools import pairwise
@@ -41,6 +42,15 @@ def probe(path: str | Path) -> VideoInfo:
     if info.fps <= 0 or info.frame_count <= 0:
         raise ValueError(f"Video has no frames or unknown fps: {path}")
     return info
+
+
+def frame_times(path: str | Path) -> np.ndarray:
+    """Seconds of every frame, in order. Exact also for variable frame rate (an iPhone in low light
+    drops from 60 to 30 fps), where frame / fps drifts by seconds. Reads packets only (ffprobe)."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                          "packet=pts_time", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True, check=True).stdout  # fmt: skip
+    return np.sort(np.array(out.split(), dtype=float))
 
 
 def iter_frames(path: str | Path, step: int = 1) -> Iterator[tuple[int, np.ndarray]]:
