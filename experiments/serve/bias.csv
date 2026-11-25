@@ -55,6 +55,14 @@ m1g,arm points seen,under 90 %,2,1.0,2,0.5
 m1g,player,professional,0,,11,0.036
 m1g,frame rate,30 fps,0,,9,0.022
 m1g,orientation,portrait,0,,10,0.04
+m1h,player,amateur (JC),25,0.992,14,1.0
+m1h,frame rate,60 fps,23,0.991,16,0.888
+m1h,arm points seen,90 % or more,23,0.991,23,0.6
+m1h,orientation,landscape,25,0.992,15,0.933
+m1h,arm points seen,under 90 %,2,1.0,2,0.5
+m1h,player,professional,0,,11,0.073
+m1h,frame rate,30 fps,2,1.0,9,0.067
+m1h,orientation,portrait,0,,10,0.08
 b0,recorded after,EA,0,,54,0.13
 b0,recorded after,"EA, kept",0,,51,0.118
 b0,recorded after,JC after feedback,0,,44,0.705
@@ -63,6 +71,8 @@ b0,recorded after,pro04 (slowed down),0,,8,0.625
 b0,recorded after,"pro04 (slowed down), kept",0,,8,0.625
 b0,recorded after,pro05,0,,10,1.0
 b0,recorded after,"pro05, kept",0,,10,1.0
+b0,recorded after,upb9261b651b5f,2,1.0,0,
+b0,recorded after,"upb9261b651b5f, kept",2,1.0,0,
 b0,recorded after,yt2,0,,2,1.0
 b0,recorded after,"yt2, kept",0,,2,1.0
 b0,recorded after,yt3,1,0.0,0,
@@ -75,6 +85,8 @@ m1c,recorded after,pro04 (slowed down),0,,8,0.0
 m1c,recorded after,"pro04 (slowed down), kept",0,,8,0.0
 m1c,recorded after,pro05,0,,10,0.2
 m1c,recorded after,"pro05, kept",0,,10,0.2
+m1c,recorded after,upb9261b651b5f,2,1.0,0,
+m1c,recorded after,"upb9261b651b5f, kept",2,1.0,0,
 m1c,recorded after,yt2,0,,2,0.5
 m1c,recorded after,"yt2, kept",0,,2,0.5
 m1c,recorded after,yt3,1,1.0,0,
@@ -87,6 +99,8 @@ m2c,recorded after,pro04 (slowed down),0,,8,0.0
 m2c,recorded after,"pro04 (slowed down), kept",0,,8,0.0
 m2c,recorded after,pro05,0,,10,0.3
 m2c,recorded after,"pro05, kept",0,,10,0.3
+m2c,recorded after,upb9261b651b5f,2,1.0,0,
+m2c,recorded after,"upb9261b651b5f, kept",2,1.0,0,
 m2c,recorded after,yt2,0,,2,1.0
 m2c,recorded after,"yt2, kept",0,,2,1.0
 m2c,recorded after,yt3,1,1.0,0,
@@ -97,6 +111,8 @@ m1d,recorded after,pro04 (slowed down),0,,8,0.125
 m1d,recorded after,"pro04 (slowed down), kept",0,,8,0.125
 m1d,recorded after,pro05,0,,10,0.2
 m1d,recorded after,"pro05, kept",0,,10,0.2
+m1d,recorded after,upb9261b651b5f,2,0.5,0,
+m1d,recorded after,"upb9261b651b5f, kept",2,0.5,0,
 m1d,recorded after,yt2,0,,2,0.5
 m1d,recorded after,"yt2, kept",0,,2,0.5
 m1d,recorded after,yt3,1,0.0,0,
@@ -109,6 +125,8 @@ m1e,recorded after,pro04 (slowed down),0,,8,0.0
 m1e,recorded after,"pro04 (slowed down), kept",0,,8,0.0
 m1e,recorded after,pro05,0,,10,0.0
 m1e,recorded after,"pro05, kept",0,,10,0.0
+m1e,recorded after,upb9261b651b5f,2,1.0,0,
+m1e,recorded after,"upb9261b651b5f, kept",2,1.0,0,
 m1e,recorded after,yt2,0,,2,0.0
 m1e,recorded after,"yt2, kept",0,,2,0.0
 m1e,recorded after,yt3,1,1.0,0,
@@ -119,6 +137,8 @@ m1f,recorded after,pro04 (slowed down),0,,8,0.0
 m1f,recorded after,"pro04 (slowed down), kept",0,,8,0.0
 m1f,recorded after,pro05,0,,10,0.0
 m1f,recorded after,"pro05, kept",0,,10,0.0
+m1f,recorded after,upb9261b651b5f,2,1.0,0,
+m1f,recorded after,"upb9261b651b5f, kept",2,1.0,0,
 m1f,recorded after,yt2,0,,2,0.0
 m1f,recorded after,"yt2, kept",0,,2,0.0
 m1f,recorded after,yt3,1,0.0,0,
@@ -131,7 +151,21 @@ m1g,recorded after,pro04 (slowed down),0,,8,0.0
 m1g,recorded after,"pro04 (slowed down), kept",0,,8,0.0
 m1g,recorded after,pro05,0,,10,0.0
 m1g,recorded after,"pro05, kept",0,,10,0.0
+m1g,recorded after,upb9261b651b5f,2,1.0,0,
+m1g,recorded after,"upb9261b651b5f, kept",2,1.0,0,
 m1g,recorded after,yt2,0,,2,0.5
 m1g,recorded after,"yt2, kept",0,,2,0.5
 m1g,recorded after,yt3,1,1.0,0,
 m1g,recorded after,"yt3, kept",0,,0,
+m1h,recorded after,EA,0,,54,0.056
+m1h,recorded after,"EA, kept",0,,51,0.02
+m1h,recorded after,JC after feedback,0,,44,0.886
+m1h,recorded after,"JC after feedback, kept",0,,44,0.886
+m1h,recorded after,pro04 (slowed down),0,,8,0.0
+m1h,recorded after,"pro04 (slowed down), kept",0,,8,0.0
+m1h,recorded after,pro05,0,,10,0.0
+m1h,recorded after,"pro05, kept",0,,10,0.0
+m1h,recorded after,yt2,0,,2,0.0
+m1h,recorded after,"yt2, kept",0,,2,0.0
+m1h,recorded after,yt3,1,1.0,0,
+m1h,recorded after,"yt3, kept",0,,0,

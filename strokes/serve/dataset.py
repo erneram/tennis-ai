@@ -38,8 +38,9 @@ TEST_PLAYERS = {"pro01"}
 # eval/bias.py; trained on only through train.py --more (M1d), never pretrained on. YouTube
 # videos found on Nov 9: amateurs in filmed lessons (yt1 to yt3) and the real-speed serves of a
 # compilation of several professionals (pro05). p01: five test videos without a serve, filmed on
-# Nov 20 from the front with no racket or ball (valid 0), for strokes/serve/gate.py.
-NEW = ("ea-", "jc-post", "pro04", "pro05", "yt", "p01")
+# Nov 20 from the front with no racket or ball (valid 0), for strokes/serve/gate.py. up: videos
+# uploaded to the app (docs/videos-subidos.md), first trained on on Nov 22.
+NEW = ("ea-", "jc-post", "pro04", "pro05", "yt", "p01", "up")
 
 
 def contact(keypoints: np.ndarray, fps: float) -> int:
