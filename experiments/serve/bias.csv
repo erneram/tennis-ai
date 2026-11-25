@@ -63,8 +63,24 @@ m1h,arm points seen,under 90 %,2,1.0,2,0.5
 m1h,player,professional,0,,11,0.073
 m1h,frame rate,30 fps,2,1.0,9,0.067
 m1h,orientation,portrait,0,,10,0.08
-b0,recorded after,EA,0,,54,0.13
-b0,recorded after,"EA, kept",0,,51,0.118
+m1i,player,amateur (JC),25,0.952,109,0.217
+m1i,frame rate,60 fps,25,0.952,82,0.276
+m1i,arm points seen,under 90 %,4,0.75,49,0.171
+m1i,orientation,portrait,0,,50,0.088
+m1i,arm points seen,90 % or more,21,0.99,71,0.225
+m1i,orientation,landscape,25,0.952,70,0.286
+m1i,frame rate,30 fps,0,,38,0.047
+m1i,player,professional,0,,11,0.073
+m1j,player,amateur (JC),27,0.948,153,0.417
+m1j,frame rate,60 fps,25,0.944,126,0.498
+m1j,arm points seen,under 90 %,4,0.8,49,0.204
+m1j,orientation,portrait,0,,94,0.464
+m1j,arm points seen,90 % or more,23,0.974,115,0.478
+m1j,orientation,landscape,27,0.948,70,0.306
+m1j,frame rate,30 fps,2,1.0,38,0.058
+m1j,player,professional,0,,11,0.109
+b0,recorded after,EA,2,0.0,95,0.095
+b0,recorded after,"EA, kept",2,0.0,92,0.087
 b0,recorded after,JC after feedback,0,,44,0.705
 b0,recorded after,"JC after feedback, kept",0,,44,0.705
 b0,recorded after,pro04 (slowed down),0,,8,0.625
@@ -77,8 +93,8 @@ b0,recorded after,yt2,0,,2,1.0
 b0,recorded after,"yt2, kept",0,,2,1.0
 b0,recorded after,yt3,1,0.0,0,
 b0,recorded after,"yt3, kept",0,,0,
-m1c,recorded after,EA,0,,54,0.796
-m1c,recorded after,"EA, kept",0,,51,0.784
+m1c,recorded after,EA,2,1.0,95,0.821
+m1c,recorded after,"EA, kept",2,1.0,92,0.815
 m1c,recorded after,JC after feedback,0,,44,1.0
 m1c,recorded after,"JC after feedback, kept",0,,44,1.0
 m1c,recorded after,pro04 (slowed down),0,,8,0.0
@@ -91,8 +107,8 @@ m1c,recorded after,yt2,0,,2,0.5
 m1c,recorded after,"yt2, kept",0,,2,0.5
 m1c,recorded after,yt3,1,1.0,0,
 m1c,recorded after,"yt3, kept",0,,0,
-m2c,recorded after,EA,0,,54,0.574
-m2c,recorded after,"EA, kept",0,,51,0.608
+m2c,recorded after,EA,2,1.0,95,0.579
+m2c,recorded after,"EA, kept",2,1.0,92,0.587
 m2c,recorded after,JC after feedback,0,,44,1.0
 m2c,recorded after,"JC after feedback, kept",0,,44,1.0
 m2c,recorded after,pro04 (slowed down),0,,8,0.0
@@ -105,8 +121,8 @@ m2c,recorded after,yt2,0,,2,1.0
 m2c,recorded after,"yt2, kept",0,,2,1.0
 m2c,recorded after,yt3,1,1.0,0,
 m2c,recorded after,"yt3, kept",0,,0,
-m1d,recorded after,EA,0,,54,0.167
-m1d,recorded after,"EA, kept",0,,51,0.137
+m1d,recorded after,EA,2,0.0,95,0.126
+m1d,recorded after,"EA, kept",2,0.0,92,0.12
 m1d,recorded after,pro04 (slowed down),0,,8,0.125
 m1d,recorded after,"pro04 (slowed down), kept",0,,8,0.125
 m1d,recorded after,pro05,0,,10,0.2
@@ -117,8 +133,8 @@ m1d,recorded after,yt2,0,,2,0.5
 m1d,recorded after,"yt2, kept",0,,2,0.5
 m1d,recorded after,yt3,1,0.0,0,
 m1d,recorded after,"yt3, kept",0,,0,
-m1e,recorded after,EA,0,,54,0.019
-m1e,recorded after,"EA, kept",0,,51,0.0
+m1e,recorded after,EA,2,0.5,95,0.042
+m1e,recorded after,"EA, kept",2,0.5,92,0.033
 m1e,recorded after,JC after feedback,0,,44,0.659
 m1e,recorded after,"JC after feedback, kept",0,,44,0.659
 m1e,recorded after,pro04 (slowed down),0,,8,0.0
@@ -131,8 +147,8 @@ m1e,recorded after,yt2,0,,2,0.0
 m1e,recorded after,"yt2, kept",0,,2,0.0
 m1e,recorded after,yt3,1,1.0,0,
 m1e,recorded after,"yt3, kept",0,,0,
-m1f,recorded after,EA,0,,54,0.037
-m1f,recorded after,"EA, kept",0,,51,0.02
+m1f,recorded after,EA,2,0.5,95,0.053
+m1f,recorded after,"EA, kept",2,0.5,92,0.043
 m1f,recorded after,pro04 (slowed down),0,,8,0.0
 m1f,recorded after,"pro04 (slowed down), kept",0,,8,0.0
 m1f,recorded after,pro05,0,,10,0.0
@@ -143,8 +159,8 @@ m1f,recorded after,yt2,0,,2,0.0
 m1f,recorded after,"yt2, kept",0,,2,0.0
 m1f,recorded after,yt3,1,0.0,0,
 m1f,recorded after,"yt3, kept",0,,0,
-m1g,recorded after,EA,0,,54,0.037
-m1g,recorded after,"EA, kept",0,,51,0.02
+m1g,recorded after,EA,2,1.0,95,0.137
+m1g,recorded after,"EA, kept",2,1.0,92,0.13
 m1g,recorded after,JC after feedback,0,,44,0.841
 m1g,recorded after,"JC after feedback, kept",0,,44,0.841
 m1g,recorded after,pro04 (slowed down),0,,8,0.0
@@ -157,8 +173,8 @@ m1g,recorded after,yt2,0,,2,0.5
 m1g,recorded after,"yt2, kept",0,,2,0.5
 m1g,recorded after,yt3,1,1.0,0,
 m1g,recorded after,"yt3, kept",0,,0,
-m1h,recorded after,EA,0,,54,0.056
-m1h,recorded after,"EA, kept",0,,51,0.02
+m1h,recorded after,EA,2,1.0,95,0.137
+m1h,recorded after,"EA, kept",2,1.0,92,0.13
 m1h,recorded after,JC after feedback,0,,44,0.886
 m1h,recorded after,"JC after feedback, kept",0,,44,0.886
 m1h,recorded after,pro04 (slowed down),0,,8,0.0
@@ -169,3 +185,23 @@ m1h,recorded after,yt2,0,,2,0.0
 m1h,recorded after,"yt2, kept",0,,2,0.0
 m1h,recorded after,yt3,1,1.0,0,
 m1h,recorded after,"yt3, kept",0,,0,
+m1i,recorded after,JC after feedback,0,,44,0.909
+m1i,recorded after,"JC after feedback, kept",0,,44,0.909
+m1i,recorded after,pro04 (slowed down),0,,8,0.0
+m1i,recorded after,"pro04 (slowed down), kept",0,,8,0.0
+m1i,recorded after,pro05,0,,10,0.6
+m1i,recorded after,"pro05, kept",0,,10,0.6
+m1i,recorded after,upb9261b651b5f,2,1.0,0,
+m1i,recorded after,"upb9261b651b5f, kept",2,1.0,0,
+m1i,recorded after,yt2,0,,2,0.0
+m1i,recorded after,"yt2, kept",0,,2,0.0
+m1i,recorded after,yt3,1,0.0,0,
+m1i,recorded after,"yt3, kept",0,,0,
+m1j,recorded after,pro04 (slowed down),0,,8,0.0
+m1j,recorded after,"pro04 (slowed down), kept",0,,8,0.0
+m1j,recorded after,pro05,0,,10,0.4
+m1j,recorded after,"pro05, kept",0,,10,0.4
+m1j,recorded after,yt2,0,,2,0.0
+m1j,recorded after,"yt2, kept",0,,2,0.0
+m1j,recorded after,yt3,1,0.0,0,
+m1j,recorded after,"yt3, kept",0,,0,

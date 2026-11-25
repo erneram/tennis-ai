@@ -238,6 +238,8 @@ uv run python -m strokes.serve.train --heights --epochs 85 --name m1e   # M1e, M
 uv run python -m strokes.serve.train --heights --epochs 85 --more jc-post --name m1f   # M1f, M1e with JC's serves after the feedback
 uv run python -m strokes.serve.train --heights --epochs 85 --synthetic --name m1g   # M1g, M1e with synthetic faults
 uv run python -m strokes.serve.train --heights --epochs 85 --more up --name m1h   # M1h, M1e with the videos uploaded to the app (docs/videos-subidos.md); not adopted
+uv run python -m strokes.serve.train --heights --epochs 85 --more ea- --name m1i   # M1i, M1e with EA's 97 judged serves; not adopted
+uv run python -m strokes.serve.train --heights --epochs 85 --more ea-,jc-post,up --name m1j   # M1j, M1e with EA, JC after the feedback and the uploads; not adopted
 uv run python -m eval.value                                   # value of each model in quetzales (configs/value.yaml)
 uv run python -m strokes.serve.model --name m1e               # occlusion map of the app's model on the test videos
 uv run python -m strokes.serve.gate                            # the gate: is there a serve the app can judge (experiments/serve/gate.csv)

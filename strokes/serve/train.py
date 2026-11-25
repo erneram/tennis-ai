@@ -186,7 +186,7 @@ def main() -> None:
     parser.add_argument("--arms", action="store_true", help="train M1b on the arms only")
     parser.add_argument("--heights", action="store_true", help="train M1e on arm heights only")
     parser.add_argument("--init", help="pretrained encoders in experiments/serve, e.g. pretrain")
-    parser.add_argument("--more", help="clips of dataset.NEW to train on too, by name: jc-post")
+    parser.add_argument("--more", help="clips of dataset.NEW to train on too, by name: jc-post,up")
     parser.add_argument("--synthetic", action="store_true", help="M1g: add synthetic faults")
     parser.add_argument("--name", help="of the files in experiments/serve; default m1 or m1b")
     args = parser.parse_args()
@@ -207,7 +207,9 @@ def main() -> None:
     labeled = data["valid"] == 1
     train_, test = (labeled & (data["split"] == s) for s in ("train", "test"))
     if args.more:
-        train_ |= labeled & (data["split"] == "new") & np.char.startswith(data["video"], args.more)
+        more = tuple(args.more.split(","))
+        named = np.array([v.startswith(more) for v in data["video"]])
+        train_ |= labeled & (data["split"] == "new") & named
     truth = data["category"]
     y, y_test = ((truth[s] == baseline.POSITIVE).astype(np.float32) for s in (train_, test))
     xt, mt = x[train_], mask[train_]

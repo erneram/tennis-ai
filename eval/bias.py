@@ -38,7 +38,7 @@ from app import service
 from strokes.serve import baseline, dataset, model, pretrain, train
 
 # The rule, M1c, the pretrained one, M1c + data, the app's model (heights only), M1e + data, M1e + synthetic faults
-MODELS = ["b0", "m1c", "m2c", "m1d", "m1e", "m1f", "m1g", "m1h"]
+MODELS = ["b0", "m1c", "m2c", "m1d", "m1e", "m1f", "m1g", "m1h", "m1i", "m1j"]
 SHARES = [0.0, 0.1, 0.2, 0.3, 0.4]  # of the arm points set unseen
 REPEATS = 20
 ARM_JOINTS = np.array(train.ARMS)
