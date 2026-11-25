@@ -40,10 +40,32 @@ def scored(name: str, seed: int, split: str, data, chosen: np.ndarray, score) ->
 
 
 def tossing_side(x: np.ndarray) -> str:
-    """The arm that tosses in one window of the dataset, "left" or "right": the racket hand is
-    the higher wrist at contact; image y grows downward."""
-    left, right = (dataset.JOINTS.index(f"{side}_wrist") for side in ("left", "right"))
-    return "right" if x[dataset.BEFORE, left, 1] < x[dataset.BEFORE, right, 1] else "left"
+    """The arm that tosses in one window of the dataset, "left" or "right": when both wrists rise
+    dataset.TOSS torso lengths above their own shoulder up to contact, the first one (the racket
+    comes up later); otherwise the lower wrist at contact. Image y grows downward. MediaPipe loses
+    the racket wrist in a fast swing, so at contact the tossing hand may still be the higher one:
+    7 of EA's serves came out right-handed that way."""
+    # ponytail: when MediaPipe never sees the racket wrist rise (3 of EA's serves) the lower wrist
+    # at contact still decides; a single arm up cannot be told from a video without a serve (p01).
+    first, wrists = {}, {}
+    for side in ("left", "right"):
+        wrist, shoulder = (
+            dataset.JOINTS.index(f"{side}_{joint}") for joint in ("wrist", "shoulder")
+        )
+        up = np.flatnonzero(x[: dataset.BEFORE + 1, shoulder, 1] - x[: dataset.BEFORE + 1, wrist, 1]
+                            >= dataset.TOSS)  # fmt: skip
+        first[side], wrists[side] = (up[0] if len(up) else np.inf), wrist
+    if (
+        np.isfinite(first["left"])
+        and np.isfinite(first["right"])
+        and first["left"] != first["right"]
+    ):
+        return min(first, key=first.get)
+    return (
+        "right"
+        if x[dataset.BEFORE, wrists["left"], 1] < x[dataset.BEFORE, wrists["right"], 1]
+        else "left"
+    )
 
 
 def drop_time(x: np.ndarray) -> float:
