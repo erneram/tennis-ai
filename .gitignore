@@ -24,15 +24,10 @@ data/uploads/
 *.mov
 
 # Course brief: kept locally, not redistributed
-docs/Proyecto_3_Casos_de_Uso_LLM-1.pdf
 Proyecto Final - Caso de uso real.pdf
 
-# Proposal, report and poster PDFs: built locally from docs/propuesta-*.html, docs/informe.md
-# and docs/poster/poster.html
-docs/propuesta*.pdf
-docs/informe*.pdf
-docs/laboratorio*.pdf
-docs/poster/*.pdf
+# Docs (reports, their sources, guides, images, poster): kept locally only
+docs/
 
 # Downloaded model weights
 models/
