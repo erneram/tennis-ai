@@ -5,12 +5,15 @@
 M1e only learned serves (labels with valid = 1), so it answers on anything with an arm up: the
 five test videos filmed on Nov 20 (p01, from the front with no racket and no ball) got points to
 improve. The gate learns the label `valid` of eval/serve/labels.csv (0: the team could not judge
-the video, mostly filmed from behind, and the five test videos) on every labeled window but the
-test split, with M1's network, augmentation and hyperparameters, fixed in advance: EPOCHS epochs,
-SEEDS seeds. Its input says little about who serves (features): the 4 arm heights of M1e, how wide
-the shoulders and the hips look (the camera angle) and the share of arm points MediaPipe saw. With
-the 17 joints instead it rejected 39 % to 58 % of the serves of a player it never saw: it learned
-who serves, not whether there is a serve.
+the video: no serve, a drill without the swing, too dark, and the five test videos; since Nov 26
+the serves filmed from behind are judged) on every labeled window but the test split, with M1's
+network, augmentation and hyperparameters, fixed in advance: EPOCHS epochs, SEEDS seeds. Its input
+says little about who serves (features): the 4 arm heights of M1e, how wide the shoulders and the
+hips look (the camera angle) and the share of arm points MediaPipe saw. With the 17 joints instead
+it rejected 39 % to 58 % of the serves of a player it never saw: it learned who serves, not
+whether there is a serve. Without the two widths (Nov 26) it rejected 2 of 69 serves filmed from
+behind of a player left out (27 with them) but 29 of JC's 72 (9 with them), 7 of his 13 with the
+fault among them: the arm of a serve with the fault looked like no serve, so the widths stay.
 
 Threshold: the highest that rejects at most MAX_REJECTED of the judgeable serves out of fold.
 Checks: out of fold, each player left out, the test split and the five test videos by models that

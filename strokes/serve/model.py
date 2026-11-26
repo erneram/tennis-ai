@@ -30,11 +30,11 @@ from strokes.serve import baseline, dataset, train
 BIN = 8  # frames of one occluded stretch: 0.27 s at 30 fps
 STARTS = np.arange(0, dataset.BEFORE + 1 + dataset.AFTER, BIN)  # 8 stretches of the 64 frames
 STANCE = 16  # first frames of the window (0.53 s): the player stands, before the toss
-# Shoulder width (shoulder_width) under which the app asks for a new recording. Our 44 videos: 0.17
-# to 0.36 in 5 the team could not judge, 0.47 or more in every judgeable one; 79 % of the THETIS
-# serves, filmed from in front of the player, are under it. 0.31 was tried on Nov 22 and dropped:
-# the gate already sends back the 2 judgeable serves between 0.31 and 0.4 of the 271 labeled videos,
-# and a team test video miming the serve without racket or ball (0.38) got through to an answer.
+# Shoulder width (shoulder_width) under which the app takes the video as filmed from behind the
+# player, looking at the net (app/service.py SIDE_ONLY); until Nov 26 it asked for a new recording.
+# Our 44 videos: 0.17 to 0.36 in 5 the team could not judge, 0.47 or more in every judgeable one;
+# 79 % of the THETIS serves, filmed from in front of the player, are under it; the 80 YouTube serves
+# filmed from behind: median 0.25, 0.47 at the 90th percentile.
 MIN_SHOULDERS = 0.4
 # The joints of train.ARMS after train.arms: the tossing arm is the left one
 PARTS = [

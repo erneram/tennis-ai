@@ -54,7 +54,7 @@ def levels(monkeypatch):
 
 
 def answer(probability=0.64, seeds=(0.6, 0.62, 0.66, 0.64, 0.7), landing=0.8, reach=0.57,
-           legs_seen=1.0, advance=0.1, legs=0.2):  # fmt: skip
+           legs_seen=1.0, advance=0.1, legs=0.2, view="side"):  # fmt: skip
     fall = np.zeros((4, 8))  # the app model's parts (M1e: elbows and wrists)
     fall[1, 4] = 0.05  # tossing wrist, from 0.53 s before contact
     return {"probability": probability, "seeds": list(seeds), "threshold": 0.2,
@@ -63,7 +63,7 @@ def answer(probability=0.64, seeds=(0.6, 0.62, 0.66, 0.64, 0.7), landing=0.8, re
             "body": {"legs": -0.3, "racket_drop": -0.02, "arm_at_contact": -reach, "landing": -advance},
             "needs_work": {"landing": {"probability": landing, "seeds": [landing] * 5},
                            "legs": {"probability": legs, "seeds": [legs] * 5}},
-            "legs_seen": legs_seen, "landing_seen": True}  # fmt: skip
+            "legs_seen": legs_seen, "landing_seen": True, "view": view}  # fmt: skip
 
 
 def analyzed(api, monkeypatch, tmp_path, **changed) -> dict:
@@ -191,6 +191,20 @@ def test_a_fine_tossing_arm_is_one_more_part_looked_at(api, monkeypatch, tmp_pat
     assert [p["aspect"] for p in unseen["points"]] == ["arm_at_contact"]
     assert {o["aspect"]: o["status"] for o in unseen["others"]} == {
         "toss": "fine", "legs": "unseen", "racket_drop": "outside", "landing": "unseen"}  # fmt: skip
+
+
+def test_from_behind_the_legs_and_landing_are_not_said_and_the_arm_is_at_most_medium(
+    api, monkeypatch, tmp_path
+):
+    result = analyzed(api, monkeypatch, tmp_path, legs=0.9, view="behind")
+    assert [p["aspect"] for p in result["points"]] == ["arm_at_contact", "toss"]
+    others = {o["aspect"]: o for o in result["others"]}
+    assert {a: o["status"] for a, o in others.items()} == {
+        "legs": "unseen", "racket_drop": "outside", "landing": "unseen"}  # fmt: skip
+    assert others["landing"]["seen"] == "Desde atrás no lo medimos: graba de lado para verlo."
+    assert result["toss"]["confidence_label"] == "media"  # "alta" from the side (first test)
+    assert result["toss"]["certainty"].endswith("encuentra desde esa vista.")
+    assert result["points"][1]["detail"].endswith("encuentra desde esa vista.")
 
 
 def test_hips_that_do_not_go_down_are_said_in_words():

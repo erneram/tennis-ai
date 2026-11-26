@@ -16,12 +16,12 @@ Every model at the threshold eval/value.py chose for it on validation scores:
    a mirrored window must give the same probability.
 5. Camera from the front: the share of THETIS serves (front view, never labeled, data/processed/
    thetis_dataset.npz; skipped when absent) each model calls "drops early", beginners (players
-   p1 to p31) against experts (p32 to p55), and the share the app's camera check (shoulder width
-   in the stance) sends back to be recorded again.
+   p1 to p31) against experts (p32 to p55), and the share the app takes as filmed from behind
+   (shoulder width in the stance; it does not measure the legs and the landing there).
 6. Recorded after the models were chosen (dataset.NEW: a new amateur, EA, and JC after the
    feedback): recall and false alarms of each model on the clips it was not trained on (M1d
-   trained on JC's), on every judged serve and on the ones the app does not send back (camera to
-   the side, arm points seen).
+   trained on JC's), on every judged serve and on the ones the app does not send back (arm points
+   seen).
 
 Writes experiments/serve/bias.csv (rates by group) and bias.png (parts 3 and 5).
 """
@@ -108,9 +108,7 @@ def new_players(data, loaded: dict, cuts: dict) -> list[dict]:
     x, mask, players = data["x"][chosen], data["mask"][chosen], data["player"][chosen]
     videos = data["video"][chosen]
     positive = data["category"][chosen] == baseline.POSITIVE
-    kept = (model.shoulder_width(x) >= model.MIN_SHOULDERS) & (
-        train.arms(x, mask)[1].mean((1, 2)) >= service.MIN_SEEN
-    )
+    kept = train.arms(x, mask)[1].mean((1, 2)) >= service.MIN_SEEN
     names = {"jc": "JC after feedback", "ea": "EA", "pro04": "pro04 (slowed down)"}
     rows = []
     for name in MODELS:
@@ -227,7 +225,7 @@ def main() -> None:
             front[name] = (said[~expert].mean(), said[expert].mean())
             print(f"  {name.upper()}: beginners {front[name][0]:.0%}, experts {front[name][1]:.0%}; "
                   f"of the {side.sum()} the app does not send back, {said[side].mean():.0%}")  # fmt: skip
-        print(f"  The app asks for a new recording of {1 - side.mean():.0%} of them (shoulders "
+        print(f"  The app takes {1 - side.mean():.0%} of them as filmed from behind (shoulders "
               f"under {model.MIN_SHOULDERS} torso lengths apart in the stance)")  # fmt: skip
     if fresh:
         print("6. Recorded after the models were chosen (kept: not sent back by the app):")

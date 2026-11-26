@@ -165,7 +165,18 @@ UNCHECKED = [text for aspect, text in {
     "racket_drop": "la caída de la raqueta", "arm_at_contact": "el brazo al impacto",
     "landing": "el aterrizaje"}.items() if aspect not in POINTS]  # fmt: skip
 LEGS = ("legs", "landing")  # aspects read from the legs: they need them seen
-ANSWER = 7  # what a saved answer holds (7: pose's second look); a new one remakes the cache
+# Camera behind the player looking at the net (answer["view"], from the shoulder width): the models
+# of the legs and the landing read where the body moves across the image, which from behind is
+# depth, and were never checked there; the tossing arm, the racket and the toss height are heights
+# ponytail: a camera in front of the player (at the net) looks the same and is taken as behind
+SIDE_ONLY = ("legs", "landing")
+# What the model of the tossing arm is worth from behind (Nov 26), on serves it never trained on
+# (6 YouTube players and JC's first 7, eval/serve/labels.csv): it marked 4 of 82 without the
+# problem and found 3 of the 5 with it, which come from two players only
+BEHIND = ("Desde atrás lo probamos en pocos saques: lo marcó de más en 4 de 82 sin el problema y "
+          "encontró 3 de 5 con él; con tan pocos todavía no sabemos bien cuántos encuentra desde "
+          "esa vista.")  # fmt: skip
+ANSWER = 8  # what a saved answer holds (8: the view from behind); a new one remakes the cache
 # Each key moment: its name, the aspect it shows and the part of the body drawn in orange
 MOMENTS = {"bend": ("Piernas flexionadas", "legs", "legs"),
            "arm_up": ("Brazo que lanza arriba", None, "toss"),
@@ -185,26 +196,30 @@ DEMO_FOLDERS: set[Path] = set()  # cache folders of the demo videos; visitors' v
 RECORDING_TIPS = """**Cómo grabar el saque** (guía completa: docs/grabacion.md)
 - Teléfono horizontal, a la altura del pecho y recto, a unos 6 m, lente 1x sin zoom.
 - De lado: la cámara mira tu pecho o tu espalda, sobre la prolongación de la línea de fondo.
+- O detrás de ti, mirando hacia la red: ahí no medimos piernas ni aterrizaje.
 - Todo el cuerpo y la raqueta arriba dentro del cuadro, sin el sol detrás de ti.
 - Un solo saque por video, de 4 a 8 segundos, a 1080p y 60 fps."""
 
 
 def confidence(answer: dict) -> str:
     """high when every seed agrees, MediaPipe saw the arms and the probability is far from the
-    threshold; low when the seeds disagree or many arm points were not seen."""
+    threshold; low when the seeds disagree or many arm points were not seen; at most medium from
+    behind (BEHIND)."""
     agree = all((s >= answer["threshold"]) == answer["drops_early"] for s in answer["seeds"])
     if not agree or answer["seen"] < SURE_SEEN:
         return "low"
-    return "high" if abs(answer["probability"] - answer["threshold"]) >= SURE_MARGIN else "medium"
+    far = abs(answer["probability"] - answer["threshold"]) >= SURE_MARGIN
+    return "high" if far and answer.get("view") != "behind" else "medium"
 
 
 def certainty(answer: dict) -> str:
     """How far the answer can be trusted, in Spanish: seeds, points seen and test rates."""
     side = [(s >= answer["threshold"]) == answer["drops_early"] for s in answer["seeds"]]
-    return (f"{sum(side)} de {len(side)} versiones del modelo coinciden y MediaPipe vio el "
+    text = (f"{sum(side)} de {len(side)} versiones del modelo coinciden y MediaPipe vio el "
             f"{answer['seen']:.0%} de los puntos de tus brazos. En los videos de prueba, el "
             f"modelo encontró el problema en {MODEL['test_tpr']:.0%} de los saques que lo tenían "
             f"y recomendó el ejercicio de más en {MODEL['test_fpr']:.0%} de los que no.")  # fmt: skip
+    return f"{text} {BEHIND}" if answer.get("view") == "behind" else text
 
 
 def observation(answer: dict) -> str:
@@ -298,7 +313,7 @@ def evidence(aspect: str, answer: dict) -> str:
                 f"los videos de prueba encontró el problema en {MODEL['test_tpr']:.0%} de los "
                 f"saques que lo tenían y lo marcó de más en {MODEL['test_fpr']:.0%} de los que no. "
                 "El modelo se eligió por su valor; con las reglas de los demás puntos no tendría "
-                "nivel.")  # fmt: skip
+                "nivel." + (f" {BEHIND}" if answer.get("view") == "behind" else ""))  # fmt: skip
     if row["source"] == "measure":
         return ("Es una medida de la pose, sin entrenar: quedas fuera del rango de 9 de cada 10 "
                 f"profesionales. De los saques amateur fuera de ese rango, {float(row['precision']):.0%} "
@@ -320,6 +335,8 @@ def state(aspect: str, answer: dict) -> tuple[str, float]:
     model or by its measure past the professionals' range. An aspect read from the legs is unseen
     when MediaPipe did not see them, and the landing when the video ends before it."""
     row = POINTS[aspect]
+    if aspect in SIDE_ONLY and answer.get("view") == "behind":
+        return "unseen", 0.0
     if aspect in LEGS and (answer["legs_seen"] < MIN_SEEN
                            or (aspect == "landing" and not answer["landing_seen"])):  # fmt: skip
         return "unseen", 0.0
@@ -380,7 +397,9 @@ def others(answer: dict, found: list[dict]) -> list[dict]:
         status, _ = state(aspect, answer)
         part = {"aspect": aspect, "label": name, "status": status, "status_label": STATES[status]}
         if status == "unseen":
-            part["seen"] = ("No vimos bien tus piernas: graba con todo el cuerpo dentro del cuadro."
+            part["seen"] = ("Desde atrás no lo medimos: graba de lado para verlo."
+                            if aspect in SIDE_ONLY and answer.get("view") == "behind" else
+                            "No vimos bien tus piernas: graba con todo el cuerpo dentro del cuadro."
                             if answer["legs_seen"] < MIN_SEEN else
                             "El video termina antes de que aterrices: deja medio segundo después "
                             "del golpe.")  # fmt: skip
@@ -527,10 +546,7 @@ def run_analysis(video_path, progress) -> dict:
     except ValueError:
         return {"retake": "No vemos el lanzamiento de la pelota: graba el saque completo, con el "
                           "brazo que lanza y la raqueta arriba dentro del cuadro."}  # fmt: skip
-    if answer["shoulders"] < model.MIN_SHOULDERS:
-        return {"retake": "La cámara no te ve de lado: un hombro tapa al otro. Graba de lado, con la "
-                          "cámara mirando tu pecho o tu espalda, sobre la prolongación de la línea "
-                          "de fondo."}  # fmt: skip
+    answer["view"] = "side" if answer["shoulders"] >= model.MIN_SHOULDERS else "behind"
     if answer["seen"] < MIN_SEEN:
         return {"retake": "No alcanzamos a ver bien tus brazos cuando le pegas a la pelota. Graba "
                           "de lado, con más luz y sin que nada tape el brazo."}  # fmt: skip
