@@ -138,3 +138,21 @@ def _clip(folder, name):
     path = folder / name
     path.touch()
     return path
+
+
+def test_merge_keeps_claudes_relabels_over_the_members_label(tmp_path, monkeypatch):
+    monkeypatch.setattr(label, "EVAL", tmp_path)
+    monkeypatch.setattr(label, "NAMES", ["a"])
+    monkeypatch.setattr(label, "AGREED", tmp_path / "labels.csv")
+    behind = label.answered({"video": "yt9-s01.mp4", "player": "yt9"}, "0", None, "behind")
+    kept = label.answered({"video": "yt9-s02.mp4", "player": "yt9"}, "0", None, "")
+    label.write(tmp_path / "labels_a.csv", [behind, kept], label.LABEL_COLUMNS)
+    again = label.answered(behind, "1", NONE, f"{label.RELABELED} from behind")
+    label.write(tmp_path / "labels.csv", [again], label.LABEL_COLUMNS)
+
+    label.merge()
+    rows = label.read(tmp_path / "labels.csv")
+    assert [(r["video"], r["valid"], r["category"]) for r in rows] == [
+        ("yt9-s01.mp4", "1", NONE), ("yt9-s02.mp4", "0", "")
+    ]  # fmt: skip
+    assert label.read(tmp_path / "labels_a.csv")[0]["valid"] == "0"  # the member's label stays

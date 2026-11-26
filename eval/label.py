@@ -62,6 +62,7 @@ AGREED = EVAL / "labels.csv"  # what strokes/serve/dataset.py trains on
 # member's label counts without a second one
 ONE_RATER = ("pro05", "yt")
 LABEL_COLUMNS = ["video", "player", "valid", "phase", "category", "drill_id", "notes"]
+RELABELED = "claude: relabeled"  # merge keeps these rows of labels.csv over the members' label
 REVIEW_COLUMNS = ["run", "video", "category", "seen_ok", "answer_ok", "notes"]
 OK = [("Sí", "yes"), ("No", "no"), ("No se puede saber", "unclear")]
 REFERENCE = "pro02_s01.mp4"  # a professional filmed from the side, shown next to every video
@@ -365,9 +366,13 @@ def agree_view(choice: str | None = None):
 
 def merge(decision: dict | None = None) -> None:
     """Write labels.csv: the agreed rows, the decisions already in it plus `decision`, and its rows
-    that are not the members' labels, in the order of the first member's file."""
+    that are not the members' labels, in the order of the first member's file. A row of labels.csv
+    whose notes start with RELABELED (judged again by Claude at the team's request, such as the
+    serves filmed from behind on Nov 26) stays over the members' label; their files keep theirs."""
     agreed, differ = disputes()
-    decided = {r["video"]: r for r in read(AGREED) if r["video"] in differ}
+    decided = {r["video"]: r for r in read(AGREED)
+               if r["video"] in differ or r["notes"].startswith(RELABELED)}  # fmt: skip
+    agreed = [r for r in agreed if r["video"] not in decided]
     if decision:
         decided[decision["video"]] = decision
     order = {r["video"]: i for i, r in enumerate(read(EVAL / f"labels_{NAMES[0]}.csv"))}
