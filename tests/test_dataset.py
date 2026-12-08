@@ -25,6 +25,14 @@ def test_contact_is_the_highest_wrist_in_the_second_after_the_toss():
     assert dataset.contact(keypoints, fps=30) == 61
 
 
+def test_contact_ends_the_toss_when_the_racket_wrist_rises_before_the_tossing_one_comes_down():
+    keypoints = still_player(120)
+    keypoints[20:50, LEFT_WRIST, 1] = 40  # toss
+    keypoints[45:56, RIGHT_WRIST, 1] = 0  # racket arm up while the tossing arm is still up
+    keypoints[80:84, LEFT_WRIST, 1] = 90  # the tossing arm swings up in the landing
+    assert dataset.contact(keypoints, fps=30) == 56
+
+
 def test_window_resamples_centers_on_the_hips_and_masks():
     keypoints = still_player(120)
     keypoints[..., 0] = np.arange(120)[:, None] * 2  # the player moves 2 px a frame at 60 fps

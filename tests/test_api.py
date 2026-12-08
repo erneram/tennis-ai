@@ -207,6 +207,20 @@ def test_from_behind_the_legs_and_landing_are_not_said_and_the_arm_is_at_most_me
     assert result["points"][1]["detail"].endswith("encuentra desde esa vista.")
 
 
+def test_a_serve_in_slow_motion_is_recorded_again(monkeypatch):
+    service = importlib.import_module("app.service")
+    keypoints = np.zeros((300, 33, 4), np.float32)
+    monkeypatch.setattr(service, "check_video", lambda info, seconds: None)
+    monkeypatch.setattr(service.video, "probe", lambda path: None)
+    monkeypatch.setattr(service.pose, "extract", lambda path, name: {"keypoints": keypoints,
+                                                                     "fps": 30.0})  # fmt: skip
+    monkeypatch.setattr(service.model, "predict", lambda m, k, fps: {**answer(), "shoulders": 0.6,
+                                                                     "toss_seconds": 3.1})  # fmt: skip
+    result = service.run_analysis("serve.mov", lambda *a, **k: None)
+    assert result["retake"].startswith("Tu video parece en cámara lenta: del lanzamiento al golpe "
+                                       "pasan 3.1 s")  # fmt: skip
+
+
 def test_hips_that_do_not_go_down_are_said_in_words():
     service = importlib.import_module("app.service")
     still = {"body": {"legs": 0.04}}  # the hips stay above where they stood

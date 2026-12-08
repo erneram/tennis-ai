@@ -122,6 +122,8 @@ def motion(path: str | Path, before: float, after: float) -> Motion:
     last = min(keys[-1], peak + round(after * info.fps))
     total = sum(moved[i].astype(np.uint16) for i in keys[1:] if first <= i <= last)
     ys, xs = np.nonzero(total > 1)
+    if not len(xs):  # nothing moved twice: a still, very dark or slow-motion video
+        return Motion(peak, first, last, (0, 0, info.width, info.height))
     x0, x1 = np.percentile(xs, [1, 99]) / scale
     y0, y1 = np.percentile(ys, [1, 99]) / scale
     side, cx, cy = max(x1 - x0, y1 - y0) * 1.15, (x0 + x1) / 2, (y0 + y1) / 2

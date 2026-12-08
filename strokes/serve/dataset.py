@@ -43,25 +43,38 @@ TEST_PLAYERS = {"pro01"}
 NEW = ("ea-", "jc-post", "pro04", "pro05", "yt", "p01", "up")
 
 
-def contact(keypoints: np.ndarray, fps: float) -> int:
-    """Frame of contact: the highest wrist in the second after the toss.
-
-    The toss is the longest stretch with a wrist TOSS torso lengths above the shoulders: the tossing
-    arm stays up while the ball rises. The frame with the most motion (core.video.motion) is wrong
-    when someone walks by or the player runs in after the serve."""
+def toss_stretch(keypoints: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(frames, 2) height of the left and right wrist above the shoulders in torso lengths (-inf
+    where unseen), and the frames of the toss: the longest stretch with a wrist TOSS torso lengths
+    above the shoulders, the tossing arm up while the ball rises. Raises ValueError without one."""
     points = keypoints[:, [pose.LANDMARKS.index(j) for j in JOINTS]]
     shoulders, hips = points[:, SHOULDERS, :2].mean(1), points[:, HIPS, :2].mean(1)
     torso = np.nanmedian(np.linalg.norm(shoulders - hips, axis=1))
     above = (shoulders[:, None, 1] - points[:, [5, 6], 1]) / torso  # image y grows downward
-    height = np.nan_to_num(np.fmax(above[:, 0], above[:, 1]), nan=-np.inf)
-    up = np.flatnonzero(height >= TOSS)
+    above = np.nan_to_num(above, nan=-np.inf)
+    up = np.flatnonzero(above.max(1) >= TOSS)
     if not len(up):
         raise ValueError("no wrist above the shoulders")
-    toss_end = max(np.split(up, np.flatnonzero(np.diff(up) > 1) + 1), key=len)[-1]
-    after = height[toss_end + 1 : toss_end + 1 + round(fps)]
+    return above, max(np.split(up, np.flatnonzero(np.diff(up) > 1) + 1), key=len)
+
+
+def contact(keypoints: np.ndarray, fps: float) -> int:
+    """Frame of contact: the highest wrist in the second after the toss (toss_stretch). The frame
+    with the most motion (core.video.motion) is wrong when someone walks by or the player runs in
+    after the serve.
+
+    When the racket wrist rises before the tossing one comes down, the stretch holds the contact
+    and the racket wrist falls right after it, as in most serves: contact is the first frame after
+    the stretch. The highest wrist in the second after it is then the tossing arm swinging up in the
+    landing: 0.3 to 0.9 s late in ea-10-s11, ea-11-s01 and ea-14-s08 until Dec 8."""
+    above, toss = toss_stretch(keypoints)
+    after = above[toss[-1] + 1 : toss[-1] + 1 + round(fps)]
     if not len(after):
         raise ValueError("the video ends during the toss")
-    return int(toss_end + 1 + after.argmax())
+    last = above[toss[-1]].argmax()  # the wrist up when the stretch ends
+    if above[toss[0]].argmax() != last and after[:, last].max() < TOSS:
+        return int(toss[-1] + 1)
+    return int(toss[-1] + 1 + after.max(1).argmax())
 
 
 def window(keypoints: np.ndarray, fps: float, contact: int) -> tuple[np.ndarray, np.ndarray]:

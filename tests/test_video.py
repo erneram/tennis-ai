@@ -42,6 +42,12 @@ def test_motion_finds_the_moving_part(tmp_path):
     assert x0 <= 210 and x1 >= 280 and y0 <= 100 and y1 >= 140 and x1 - x0 < 200
 
 
+def test_motion_in_a_still_video_is_the_whole_frame(tmp_path):
+    path = tmp_path / "still.mp4"
+    video.write_video(path, [np.zeros((240, 320, 3), np.uint8)] * 20, fps=30)
+    assert video.motion(path, before=0.5, after=0.5).box == (0, 0, 320, 240)
+
+
 def test_check_video_rejects_short_low_fps_video():
     with pytest.raises(InsufficientEvidence) as error:
         check_video(VideoInfo(fps=15, frame_count=10, width=64, height=64), 20)

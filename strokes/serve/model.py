@@ -127,6 +127,7 @@ def predict(model: dict, keypoints: np.ndarray, fps: float) -> dict:
         "seen": float(train.arms(x, mask)[1].mean()),  # share of arm points MediaPipe saw
         "shoulders": float(shoulder_width(x[0])),
         "contact": frame,
+        "toss_seconds": float(frame - dataset.toss_stretch(keypoints)[1][0]) / fps,
         "occlusion": None if fall is None else fall.round(4).tolist(),
     }
 

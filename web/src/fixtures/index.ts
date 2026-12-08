@@ -28,7 +28,7 @@ export const config: Config = {
     "De lado: la cámara mira tu pecho o tu espalda, sobre la prolongación de la línea de fondo.",
     "O detrás de ti, mirando hacia la red: ahí no medimos piernas ni aterrizaje.",
     "Todo el cuerpo y la raqueta arriba dentro del cuadro, sin el sol detrás de ti.",
-    "Un solo saque por video, de 4 a 8 segundos, a 1080p y 60 fps.",
+    "Un solo saque por video, de 4 a 8 segundos, a 1080p y 60 fps, sin el modo Cámara lenta.",
   ],
 }
 

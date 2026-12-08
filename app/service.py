@@ -46,6 +46,11 @@ MIN_FOUND = 0.5  # share of frames with a person, under which the video is recor
 # not judge saw 0.58 to 0.82 and the others 0.77 or more: under MIN_SEEN (3 of the 7, no judgeable
 # one) the video is recorded again, under SURE_SEEN the answer is at most of low confidence.
 MIN_SEEN, SURE_SEEN = 0.7, 0.85
+# Seconds from the start of the toss to contact over which the video is taken as slow motion. At
+# real speed: median 1.06, 2.13 at most in our 376 videos; a phone's slow motion (4x or 8x) shows
+# 2.3 s or more, and the models then see a fourth of the serve: a 4x copy of ea-13-s01 passed the
+# gate and came out as dropping early.
+SLOW_MOTION = 2.5
 SURE_MARGIN = 0.15  # distance of the probability to the threshold for a high confidence
 SMALL_FALL = 0.02  # an occlusion fall under it moves the answer too little to name a reason
 IMAGE_SIDE = 720  # longest side of the key moments and the slow motion
@@ -176,7 +181,7 @@ SIDE_ONLY = ("legs", "landing")
 BEHIND = ("Desde atrás lo probamos en pocos saques: lo marcó de más en 4 de 82 sin el problema y "
           "encontró 3 de 5 con él; con tan pocos todavía no sabemos bien cuántos encuentra desde "
           "esa vista.")  # fmt: skip
-ANSWER = 8  # what a saved answer holds (8: the view from behind); a new one remakes the cache
+ANSWER = 9  # what a saved answer holds (9: contact, slow motion); a new one remakes the cache
 # Each key moment: its name, the aspect it shows and the part of the body drawn in orange
 MOMENTS = {"bend": ("Piernas flexionadas", "legs", "legs"),
            "arm_up": ("Brazo que lanza arriba", None, "toss"),
@@ -198,7 +203,7 @@ RECORDING_TIPS = """**Cómo grabar el saque** (guía completa: docs/grabacion.md
 - De lado: la cámara mira tu pecho o tu espalda, sobre la prolongación de la línea de fondo.
 - O detrás de ti, mirando hacia la red: ahí no medimos piernas ni aterrizaje.
 - Todo el cuerpo y la raqueta arriba dentro del cuadro, sin el sol detrás de ti.
-- Un solo saque por video, de 4 a 8 segundos, a 1080p y 60 fps."""
+- Un solo saque por video, de 4 a 8 segundos, a 1080p y 60 fps, sin el modo Cámara lenta."""
 
 
 def confidence(answer: dict) -> str:
@@ -546,6 +551,10 @@ def run_analysis(video_path, progress) -> dict:
     except ValueError:
         return {"retake": "No vemos el lanzamiento de la pelota: graba el saque completo, con el "
                           "brazo que lanza y la raqueta arriba dentro del cuadro."}  # fmt: skip
+    if answer["toss_seconds"] > SLOW_MOTION:
+        return {"retake": "Tu video parece en cámara lenta: del lanzamiento al golpe pasan "
+                          f"{answer['toss_seconds']:.1f} s y en un saque real pasa cerca de 1 s. "
+                          "Grábalo a velocidad normal, sin el modo Cámara lenta."}  # fmt: skip
     answer["view"] = "side" if answer["shoulders"] >= model.MIN_SHOULDERS else "behind"
     if answer["seen"] < MIN_SEEN:
         return {"retake": "No alcanzamos a ver bien tus brazos cuando le pegas a la pelota. Graba "
