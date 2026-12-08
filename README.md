@@ -101,12 +101,12 @@ The model is never trained, so these numbers do not change it. They decide which
 ## Installation
 
 ```bash
-uv sync                  # install
+uv sync                  # install the app (add --group label for the labeling tool, --group vlm for version A)
 cp .env.example .env     # optional settings
 cd web && npm install && npm run build && cd ..   # build the web page into web/dist
 ```
 
-The first analysis downloads MediaPipe's pose model (about 30 MB) into `models/`. Only version A, Project 3's system (`eval.run_eval`), downloads Qwen3-VL-4B (about 3 GB) into the Hugging Face cache. After that, everything runs offline on the Mac.
+The first analysis downloads MediaPipe's pose model (about 30 MB) into `models/`. Only version A, Project 3's system (`eval.run_eval` and `experiments.probe_*`), needs the `vlm` group (mlx-vlm, about 400 MB) and downloads Qwen3-VL-4B (about 3 GB) into the Hugging Face cache; the app never loads it. After that, everything runs offline on the Mac.
 
 ## Usage
 
@@ -185,16 +185,16 @@ uv run python -m strokes.serve.split retime data/raw/roger/side.mp4 --name pro04
 There is no coach: both members label each serve on their own, compare, and write the agreed labels in `eval/serve/labels.csv` (guide in [data/README.md](data/README.md)). The labeling tool lists only the videos the member has not labeled yet, new clips included; clips already in `labels.csv` that the team asked someone else to label (Federer's, pro04) are not listed, and saving the agreement keeps them:
 
 ```bash
-uv run python -m eval.label      # labeling tool, http://127.0.0.1:7861
+uv run --group label python -m eval.label      # labeling tool, http://127.0.0.1:7861
 uv run python -m eval.run_eval --agreement eval/serve/labels_ernesto.csv eval/serve/labels_hugo.csv
 ```
 
 2. Run the full system and the two baselines:
 
 ```bash
-uv run python -m eval.run_eval --variant full   --note "v4 prompt"
-uv run python -m eval.run_eval --variant simple --note "baseline: frames only, no criteria"
-uv run python -m eval.run_eval --model mlx-community/Qwen3-VL-2B-Instruct-4bit --note "baseline: smaller model"
+uv run --group vlm python -m eval.run_eval --variant full   --note "v4 prompt"
+uv run --group vlm python -m eval.run_eval --variant simple --note "baseline: frames only, no criteria"
+uv run --group vlm python -m eval.run_eval --model mlx-community/Qwen3-VL-2B-Instruct-4bit --note "baseline: smaller model"
 ```
 
 Each run saves its predictions in `eval/serve/runs/` and appends a row to `experiments/iterations.csv`: phase accuracy, category F1, hallucination rate, correct re-recording requests, latency, tokens (every call), and peak memory. For the simple baseline the hallucination rate is an automatic proxy (the category belongs to another phase). For the full system the code chooses the category, so the rate comes from the members' review of each check next to its frame (tab "Revisar respuestas" of the labeling tool):
@@ -432,7 +432,8 @@ What it found:
 ## Tests
 
 ```bash
-uv run pytest
+uv run pytest                  # the labeling tool's tests are skipped without its group
+uv run --group label pytest    # all of them
 ```
 
 ## Repository layout

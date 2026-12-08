@@ -1,5 +1,6 @@
 import pytest
 
+pytest.importorskip("gradio", reason="labeling tool: uv sync --group label")
 from eval import label
 
 DROP, NONE = "toss_arm_drops_early", "no_clear_problem"

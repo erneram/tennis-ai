@@ -1,10 +1,10 @@
 """Evaluate one system variant against the reference labels.
 
-    uv run python -m eval.run_eval --variant full     # key frames + criteria + drills
-    uv run python -m eval.run_eval --variant simple   # baseline: same frames, simple prompt
-    uv run python -m eval.run_eval --model mlx-community/Qwen3-VL-2B-Instruct-4bit  # baseline
+    uv run --group vlm python -m eval.run_eval --variant full     # key frames + criteria + drills
+    uv run --group vlm python -m eval.run_eval --variant simple   # baseline: same frames, simple prompt
+    uv run --group vlm python -m eval.run_eval --model mlx-community/Qwen3-VL-2B-Instruct-4bit  # baseline
     uv run python -m eval.run_eval --agreement eval/serve/labels_ernesto.csv eval/serve/labels_hugo.csv
-    uv run python -m eval.run_eval --videos data/raw/jc-s*.mp4 --note "..."  # no labels yet
+    uv run --group vlm python -m eval.run_eval --videos data/raw/jc-s*.mp4 --note "..."  # no labels yet
     uv run python -m eval.run_eval --review eval/serve/runs/<run>.jsonl eval/serve/review_*.csv
     uv run python -m eval.run_eval --score eval/serve/runs/<run>.jsonl --labels eval/serve/claude_labels.csv
 

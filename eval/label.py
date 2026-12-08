@@ -1,6 +1,6 @@
 """Labeling tool: each member labels the evaluation videos alone, then reviews the answers.
 
-    uv run python -m eval.label      # then open http://127.0.0.1:7861
+    uv run --group label python -m eval.label      # then open http://127.0.0.1:7861
 
 "Etiquetar": one video at a time, at normal speed and in slow motion next to a professional
 serve, never with the system's answers. Two yes/no questions that need no tennis knowledge: can
