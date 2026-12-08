@@ -148,6 +148,16 @@ def find(paths: list[Path]) -> None:
         print(f"{path.name}: {len(found)} candidates, check {OUT / path.stem}.jpg", flush=True)
 
 
+def cut_one(path: Path, top: float, clip: Path) -> float:
+    """Write the serve whose toss tops at `top` seconds of path to clip; returns where it starts."""
+    start = max(0.0, top - BEFORE)
+    subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-i", str(path),
+                    "-t", f"{top + AFTER - start:.3f}", "-map", "0:v:0", "-map", "0:a:0?",
+                    "-fps_mode", "cfr", "-c:v", "libx264", "-crf", "18", "-preset", "fast",
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(clip)], check=True)  # fmt: skip
+    return start
+
+
 def cut(path: Path, name: str, drop: set[int], add: list[float]) -> None:
     found = json.loads((OUT / f"{path.stem}.json").read_text())["candidates"]
     tops = sorted([c["seconds"] for n, c in enumerate(found, 1) if n not in drop] + add)
@@ -158,11 +168,7 @@ def cut(path: Path, name: str, drop: set[int], add: list[float]) -> None:
     if not log.exists():
         log.write_text("clip,source,top_s,start_s,end_s\n")
     for clip, top in zip(clips, tops):
-        start = max(0.0, top - BEFORE)
-        subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-i", str(path),
-                        "-t", f"{top + AFTER - start:.3f}", "-map", "0:v:0", "-map", "0:a:0?",
-                        "-fps_mode", "cfr", "-c:v", "libx264", "-crf", "18", "-preset", "fast",
-                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(clip)], check=True)  # fmt: skip
+        start = cut_one(path, top, clip)
         with log.open("a") as file:
             file.write(f"{clip.name},{path.name},{top:.3f},{start:.3f},{top + AFTER:.3f}\n")
         print(f"{clip.name}: {path.name} at {top:.2f} s", flush=True)

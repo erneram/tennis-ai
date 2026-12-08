@@ -112,7 +112,10 @@ The first analysis downloads MediaPipe's pose model (about 30 MB) into `models/`
 
 ```bash
 uv run python -m app.api     # web app at http://127.0.0.1:7860
+uv run python -m app.session data/raw/uncut/<session>.MOV [--player <id>]   # a whole practice at once
 ```
+
+`app.session` cuts a practice video into serves as `strokes.serve.split find` does (below), analyzes each one as the page does and prints the page's session summary; with `--player` it saves the session in that player's history and first prints the last one. Nobody checks the candidates by eye there: a toss caught without a swing comes back as a serve to record again.
 
 The page is a React app in `web/` (components from [The Gridcn](https://thegridcn.com), how to build and change it in [web/README.md](web/README.md)), served with its API by `app/api.py`.
 
