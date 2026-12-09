@@ -101,7 +101,7 @@ The model is never trained, so these numbers do not change it. They decide which
 ## Installation
 
 ```bash
-uv sync                  # install the app (add --group label for the labeling tool, --group vlm for version A)
+uv sync                  # install the app (add --group label for the labeling tool, --group vlm for version A, --group claude for the optional cloud steps)
 cp .env.example .env     # optional settings
 cd web && npm install && npm run build && cd ..   # build the web page into web/dist
 ```
@@ -113,9 +113,12 @@ The first analysis downloads MediaPipe's pose model (about 30 MB) into `models/`
 ```bash
 uv run python -m app.api     # web app at http://127.0.0.1:7860
 uv run python -m app.session data/raw/uncut/<session>.MOV [--player <id>]   # a whole practice at once
+uv run --env-file .env --group claude python -m app.session <video> --player <id> --coach   # plus a plan by Claude
 ```
 
 `app.session` cuts a practice video into serves as `strokes.serve.split find` does (below), analyzes each one as the page does and prints the page's session summary; with `--player` it saves the session in that player's history and first prints the last one. Nobody checks the candidates by eye there: a toss caught without a swing comes back as a serve to record again.
+
+`--coach` (`app/coach.py`) also asks Claude (`claude-opus-5-5`, in the cloud) for a practice plan in Spanish from this session and the player's last three. It sends counts only, never video, images, the player ID or dates, and the plan may name only drills of `drills.yaml`. It needs `ANTHROPIC_API_KEY` (in `.env`, see `.env.example`); without it or without internet the app's own summary stands.
 
 The page is a React app in `web/` (components from [The Gridcn](https://thegridcn.com), how to build and change it in [web/README.md](web/README.md)), served with its API by `app/api.py`.
 
@@ -430,6 +433,7 @@ What it found:
 ## Privacy
 
 - Videos and player histories stay in ignored folders under `data/`. Nothing leaves the computer: the app listens only on `127.0.0.1`, and the Gradio labeling tool (`eval/label.py`) has its analytics disabled.
+- Two optional steps use Claude in the cloud and run only when asked: `app.session --coach` sends counts per session (no video, images, player ID or dates), and `eval.claude_label` sends frames of the team's own clips. The page never calls them.
 - Before a visitor's video is chosen, the page asks them to read and accept how it is used (`web/src/components/ConsentDialog.tsx`): to analyze the serve and to train the models, never published, sold or used to expose the person, and deleted on request. The API refuses an upload without that consent and keeps the video in `data/uploads/untrained/<job>/` (ignored by Git) with `consent.json`: the version of the text (`CONSENT_VERSION` in `web/src/api.ts`) and when it was accepted, plus a line in `data/uploads/log.md`. Demo videos need no consent. How those videos are trained on, moved to `data/uploads/trained/` and deleted on request: [docs/videos-subidos.md](docs/videos-subidos.md).
 
 ## Tests
