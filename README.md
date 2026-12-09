@@ -196,7 +196,7 @@ uv run python -m eval.run_eval --agreement eval/serve/labels_ernesto.csv eval/se
 uv run --env-file .env --group claude python -m eval.claude_label ea-16-s01 ea-16-s02   # first answers by Claude, to review
 ```
 
-`eval.claude_label` sends one picture per clip (12 frames around contact) to Claude with the question of the labeling tool and writes `eval/serve/claude_labels.csv` with the columns of `labels.csv`. A person checks the rows, the ones marked REVISAR first, and copies them into `labels.csv`. For clips `labels.csv` already has, it prints how often Claude agrees, so run it first on labeled clips. The frames leave the Mac: only for videos whose consent covers that. Uploads (`up…`) are refused.
+`eval.claude_label` sends one picture per clip (12 frames around contact) to Claude with the question of the labeling tool and writes `eval/serve/claude_api_labels.csv` with the columns of `labels.csv` (not `claude_labels.csv`, the by-eye labels of Nov 9). A person checks the rows, the ones marked REVISAR first, and copies them into `labels.csv`. For clips `labels.csv` already has, it prints how often Claude agrees, so run it first on labeled clips. The frames leave the Mac: only for videos whose consent covers that. Uploads (`up…`) are refused.
 
 2. Run the full system and the two baselines:
 

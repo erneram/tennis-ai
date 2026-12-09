@@ -7,9 +7,9 @@ wrist heights MediaPipe measured.
     uv run --env-file .env --group claude python -m eval.claude_label ea-16-s01 ea-16-s02 ...
 
 Needs ANTHROPIC_API_KEY, data/raw/<clip>.mp4 and data/processed/pose/<clip>.npz (python -m
-core.pose). Writes eval/serve/claude_labels.csv with the columns of labels.csv; a person checks
+core.pose). Writes eval/serve/claude_api_labels.csv with the columns of labels.csv; a person checks
 the rows, the ones marked REVISAR first, and copies them into labels.csv. A clip already in
-claude_labels.csv is skipped. For clips labels.csv already has, it prints how often Claude agrees:
+claude_api_labels.csv is skipped. For clips labels.csv already has, it prints how often Claude agrees:
 run it first on clips the team labeled.
 
 The frames leave the Mac, so only for videos whose consent covers an AI seeing them. The team's
@@ -32,7 +32,7 @@ from strokes import base
 from strokes.serve import dataset
 
 MODEL = "claude-opus-5-5"
-OUT = ROOT / "eval" / "serve" / "claude_labels.csv"
+OUT = ROOT / "eval" / "serve" / "claude_api_labels.csv"
 STROKE = base.get("serve")
 CATEGORY = "toss_arm_drops_early"
 CRITERION = base.load(STROKE, "criteria.yaml")["categories"][CATEGORY]
