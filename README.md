@@ -193,7 +193,10 @@ There is no coach: both members label each serve on their own, compare, and writ
 ```bash
 uv run --group label python -m eval.label      # labeling tool, http://127.0.0.1:7861
 uv run python -m eval.run_eval --agreement eval/serve/labels_ernesto.csv eval/serve/labels_hugo.csv
+uv run --env-file .env --group claude python -m eval.claude_label ea-16-s01 ea-16-s02   # first answers by Claude, to review
 ```
+
+`eval.claude_label` sends one picture per clip (12 frames around contact) to Claude with the question of the labeling tool and writes `eval/serve/claude_labels.csv` with the columns of `labels.csv`. A person checks the rows, the ones marked REVISAR first, and copies them into `labels.csv`. For clips `labels.csv` already has, it prints how often Claude agrees, so run it first on labeled clips. The frames leave the Mac: only for videos whose consent covers that. Uploads (`up…`) are refused.
 
 2. Run the full system and the two baselines:
 
