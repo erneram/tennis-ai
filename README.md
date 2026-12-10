@@ -198,6 +198,8 @@ uv run --env-file .env --group claude python -m eval.claude_label ea-16-s01 ea-1
 
 `eval.claude_label` sends one picture per clip (12 frames around contact) to Claude with the question of the labeling tool and writes `eval/serve/claude_api_labels.csv` with the columns of `labels.csv` (not `claude_labels.csv`, the by-eye labels of Nov 9). A person checks the rows, the ones marked REVISAR first, and copies them into `labels.csv`. For clips `labels.csv` already has, it prints how often Claude agrees, so run it first on labeled clips. The frames leave the Mac: only for videos whose consent covers that. Uploads (`up…`) are refused.
 
+`eval/serve/aspects_claude.csv` has Claude's by-eye answers to the "Cuerpo" questions for all 216 serves, plus `jump` and `trunk`, from 12 frames 1.3 s before contact to 0.5 s after. They are not training labels. On the 30 serves Ernesto also answered, Cohen's kappa on "needs work" is 0.00 to 0.37 per aspect. Claude called every racket at its peak "trophy", where Ernesto called 19 of the 30 "dropped". Many answers repeat one per session and camera, because a camera in front of the player blurs the racket drop and the arm at contact. Claude's `jump` answers follow the `jump` measure of `strokes/serve/body.FREE` (AUROC 0.78; median −0.62 for "good", −0.28 for "little", −0.14 for "none"); `trunk` follows its measure less (AUROC 0.69).
+
 2. Run the full system and the two baselines:
 
 ```bash
