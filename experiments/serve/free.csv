@@ -1,0 +1,3 @@
+aspect,measure,auroc_pros,pros_median,pros_p90,held_pros_outside,outside_amateurs,described
+jump,"hips rise from their lowest in the second before contact to their highest within 0.1 s of it, negated (torso lengths)",0.881,-0.8199,-0.5343,0.0,0.653,yes
+trunk,"shoulders ahead of the hips, toward the court, at contact, negated (torso lengths)",0.944,-0.4422,-0.3941,0.25,0.969,yes

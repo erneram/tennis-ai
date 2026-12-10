@@ -190,3 +190,18 @@ def test_an_aspect_is_validated_on_trial_exploratory_or_neither():
     assert checks.level(wrong, "landing") == ""
     # It ranks the serves of neither player: it may only tell the players apart
     assert checks.level(table(0.6, **{"1 within players": "no"}), "landing") == ""
+
+
+def test_free_measures_read_the_jump_and_the_trunk_toward_the_court():
+    # A still body, then one whose hips go down 0.3 before contact and up 0.5 at it, with the
+    # shoulders 0.4 ahead of the hips toward the court (x grows toward it, image y downward)
+    x = np.zeros((2, dataset.BEFORE + 1 + dataset.AFTER, len(dataset.JOINTS), 2), np.float32)
+    x[:, :, dataset.SHOULDERS, 1] = -1  # shoulders a torso above the hips
+    x[:, :, 5, 1] = -1.5  # the left wrist tosses first; the right one is highest at contact
+    x[:, dataset.BEFORE, 6, 1] = -2
+    x[1, :, :, 0] += np.linspace(0, 1, x.shape[1])[:, None]  # moves toward the court
+    x[1, dataset.BEFORE - 10, :, 1] += 0.3
+    x[1, dataset.BEFORE, :, 1] -= 0.5
+    x[1, dataset.BEFORE, dataset.SHOULDERS, 0] += 0.4
+    values = body.free(x, np.ones(x.shape[:3], bool))
+    assert np.allclose(values["jump"], [0, -0.8]) and np.allclose(values["trunk"], [0, -0.4])

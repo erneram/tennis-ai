@@ -88,6 +88,17 @@ AUDITED = {
     "racket_at_peak": "none: the pose does not show where the racket is at the ball's peak",
     "racket_drop": "largest fall of the racket wrist between the trophy and contact, negated",
 }
+# Measures of parts of the serve the "Cuerpo" form asks nothing about, so with no answers to check
+# them against: read as the audited ones (contact at reach), signed the same way, and only shown
+# next to the professionals' range (eval/phases.py). Tried on Dec 10 with these two and dropped for
+# not telling amateurs from professionals (AUROC under MIN_SEPARATES): the knee angle in the second
+# before contact (0.54), the racket elbow below its shoulder at the trophy (0.47) and how low the
+# racket wrist ends after contact (0.60).
+FREE = {
+    "jump": "hips rise from their lowest in the second before contact to their highest within "
+            "0.1 s of it, negated (torso lengths)",
+    "trunk": "shoulders ahead of the hips, toward the court, at contact, negated (torso lengths)",
+}  # fmt: skip
 
 
 def reach(x: np.ndarray) -> np.ndarray:
@@ -163,6 +174,16 @@ def measures(x: np.ndarray, mask: np.ndarray, audited: bool = False) -> dict[str
         values["racket_drop"] = -np.where(swing, top - racket[:, : before + 1], 0).max(1)
         values["racket_at_peak"] = np.full(len(x), np.nan)
     return values
+
+
+def free(x: np.ndarray, mask: np.ndarray) -> dict[str, np.ndarray]:
+    """One value per window and measure of FREE, higher meaning further from the professionals."""
+    x, _ = oriented(x, mask, at_reach=True)
+    before = dataset.BEFORE
+    hips, shoulders = x[:, :, dataset.HIPS].mean(2), x[:, :, dataset.SHOULDERS].mean(2)
+    lowest = hips[:, before - LOAD : before, 1].max(1)  # image y grows downward
+    return {"jump": hips[:, before - NEAR : before + NEAR + 1, 1].min(1) - lowest,
+            "trunk": hips[:, before, 0] - shoulders[:, before, 0]}  # fmt: skip
 
 
 def answers(path: Path) -> dict[str, dict]:
