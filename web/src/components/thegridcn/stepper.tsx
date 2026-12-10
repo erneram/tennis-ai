@@ -26,7 +26,7 @@ export function Stepper({
     <div
       data-slot="tron-stepper"
       className={cn(
-        "relative overflow-hidden rounded border border-primary/40 bg-card px-3 py-4 sm:p-5",
+        "relative",
         className
       )}
       {...props}
@@ -136,12 +136,6 @@ export function Stepper({
           );
         })}
       </div>
-
-      {/* Corner decorations */}
-      <div className="pointer-events-none absolute top-0 left-0 h-3 w-3 border-primary/50 border-t-2 border-l-2" />
-      <div className="pointer-events-none absolute top-0 right-0 h-3 w-3 border-primary/50 border-t-2 border-r-2" />
-      <div className="pointer-events-none absolute bottom-0 left-0 h-3 w-3 border-primary/50 border-b-2 border-l-2" />
-      <div className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-primary/50 border-r-2 border-b-2" />
     </div>
   );
 }

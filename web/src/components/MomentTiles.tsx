@@ -1,6 +1,5 @@
 import { useState } from "react"
 import type { Moment } from "@/api"
-import { HUDCornerFrame } from "@/components/thegridcn/hud-corner-frame"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
@@ -17,13 +16,15 @@ export function MomentTiles({ moments }: { moments: Moment[] }) {
             <button
               type="button"
               onClick={() => setOpen(m)}
-              className="press group flex w-full flex-col gap-2 rounded-sm text-left"
+              className="press group flex w-full flex-col gap-2 rounded-lg text-left"
               aria-label={`${m.label}${m.evidence ? ", aquí se ve un punto a mejorar" : ""}. Ver en grande`}
             >
               <span
                 className={cn(
-                  "relative block aspect-square w-full overflow-hidden rounded-sm border bg-muted",
-                  m.evidence ? "border-2 border-destructive" : "border-primary/40",
+                  "relative block aspect-square w-full overflow-hidden rounded-lg border bg-muted transition-[border-color,box-shadow] duration-200",
+                  m.evidence
+                    ? "border-destructive shadow-[0_0_12px_color-mix(in_oklch,var(--destructive)_45%,transparent)]"
+                    : "border-border group-hover:border-ink/60",
                 )}
               >
                 <img
@@ -32,21 +33,13 @@ export function MomentTiles({ moments }: { moments: Moment[] }) {
                   loading="lazy"
                   className="size-full object-contain transition-transform duration-200 ease-out group-hover:scale-[1.03]"
                 />
-                {(["top-left", "top-right", "bottom-left", "bottom-right"] as const).map((pos) => (
-                  <HUDCornerFrame
-                    key={pos}
-                    position={pos}
-                    size={14}
-                    className={cn("m-1", m.evidence ? "border-destructive" : "border-primary")}
-                  />
-                ))}
                 {m.evidence ? (
-                  <span className="absolute top-1.5 left-1.5 rounded-sm bg-foreground px-1.5 py-0.5 font-mono text-background text-xs">
+                  <span className="absolute top-1.5 left-1.5 rounded-full bg-destructive px-2 py-0.5 font-mono text-background text-xs">
                     ★ Aquí
                   </span>
                 ) : null}
               </span>
-              <span className="text-base leading-tight">{m.label}</span>
+              <span className="text-muted-foreground text-sm leading-tight group-hover:text-foreground">{m.label}</span>
             </button>
           </li>
         ))}
@@ -67,8 +60,8 @@ export function MomentTiles({ moments }: { moments: Moment[] }) {
                 src={open.image_url}
                 alt={`Cuadro de ${open.label} con el esqueleto dibujado`}
                 className={cn(
-                  "mx-auto max-h-[75dvh] min-h-0 w-auto max-w-full rounded-sm border-2 bg-muted object-contain",
-                  open.evidence ? "border-destructive" : "border-primary/40",
+                  "mx-auto max-h-[75dvh] min-h-0 w-auto max-w-full rounded-lg border bg-muted object-contain",
+                  open.evidence ? "border-destructive" : "border-border",
                 )}
               />
             </>

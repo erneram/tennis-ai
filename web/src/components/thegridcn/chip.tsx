@@ -26,16 +26,16 @@ export function Chip({
       base: "border-destructive/30 bg-card text-foreground hover:border-destructive",
     },
     default: {
-      active: "border-ink bg-primary/20 text-foreground",
-      base: "border-primary/40 bg-card text-foreground hover:border-ink hover:bg-primary/5",
+      active: "border-ink bg-primary/15 text-foreground shadow-[var(--glow)]",
+      base: "border-border bg-card/60 text-foreground hover:border-ink/60 hover:bg-primary/5",
     },
     success: {
       active: "border-success bg-success/10 text-success",
       base: "border-success/30 bg-card text-foreground hover:border-success",
     },
     warning: {
-      active: "border-warning-ink bg-warning text-warning-foreground",
-      base: "border-warning-ink/40 bg-card text-foreground hover:border-warning-ink",
+      active: "border-warning bg-warning/10 text-warning",
+      base: "border-warning/40 bg-card text-foreground hover:border-warning",
     },
   };
 

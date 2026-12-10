@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 
-// Gridcn AlertBanner, adapted to the light theme: solid fill + dark text, optional icon and body.
+// Gridcn AlertBanner on the dark theme: tinted glass, light text, optional icon and body.
 interface AlertBannerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   icon?: React.ReactNode;
   subtitle?: string;
@@ -12,7 +12,7 @@ interface AlertBannerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "t
 const variantStyles = {
   danger: "border-destructive bg-destructive/10 text-foreground",
   info: "border-ink/40 bg-primary/10 text-foreground",
-  warning: "border-warning-ink/50 bg-warning text-warning-foreground",
+  warning: "border-warning/40 bg-warning/10 text-foreground [&>span:first-child]:text-warning",
 };
 
 export function AlertBanner({
@@ -30,7 +30,7 @@ export function AlertBanner({
       data-slot="tron-alert-banner"
       data-variant={variant}
       className={cn(
-        "relative flex gap-3 overflow-hidden rounded-sm border px-5 py-4",
+        "relative flex gap-3 overflow-hidden rounded-xl border px-5 py-4",
         variantStyles[variant],
         className
       )}

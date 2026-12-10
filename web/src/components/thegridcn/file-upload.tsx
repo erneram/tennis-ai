@@ -86,11 +86,11 @@ export function FileUpload({
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          "group relative flex cursor-pointer flex-col items-center justify-center rounded border-2 border-dashed px-6 py-8 text-center transition-[background-color,border-color]",
+          "group relative flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-6 py-7 text-center transition-[background-color,border-color,box-shadow] duration-200",
           disabled && "cursor-not-allowed opacity-40",
           dragging
-            ? "border-ink bg-primary/10"
-            : "border-primary/50 bg-card hover:border-ink hover:bg-primary/5"
+            ? "border-ink bg-primary/10 shadow-[var(--glow)]"
+            : "border-primary/40 bg-background/40 hover:border-ink hover:bg-primary/5"
         )}
       >
         {/* Upload icon */}
@@ -100,12 +100,7 @@ export function FileUpload({
           height="28"
           viewBox="0 0 28 28"
           fill="none"
-          className={cn(
-            "mb-3 transition-colors",
-            dragging
-              ? "text-ink"
-              : "text-ink"
-          )}
+          className="mb-3 text-ink"
         >
           <path
             d="M14 18V6M14 6l-5 5M14 6l5 5"
@@ -150,11 +145,6 @@ export function FileUpload({
           tabIndex={-1}
         />
 
-        {/* Corner decorations */}
-        <div className="pointer-events-none absolute top-1 left-1 h-3 w-3 border-primary/30 border-t border-l" />
-        <div className="pointer-events-none absolute top-1 right-1 h-3 w-3 border-primary/30 border-t border-r" />
-        <div className="pointer-events-none absolute bottom-1 left-1 h-3 w-3 border-primary/30 border-b border-l" />
-        <div className="pointer-events-none absolute right-1 bottom-1 h-3 w-3 border-primary/30 border-r border-b" />
       </div>
 
     </div>

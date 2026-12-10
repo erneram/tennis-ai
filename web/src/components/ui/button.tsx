@@ -10,10 +10,10 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground hover:bg-[oklch(0.8_0.16_195)] focus-visible:shadow-[0_0_0_4px_color-mix(in_oklch,var(--primary)_35%,transparent)]",
+          "bg-primary text-primary-foreground hover:bg-[oklch(0.87_0.13_200)] focus-visible:shadow-[0_0_0_4px_color-mix(in_oklch,var(--primary)_35%,transparent)]",
         destructive: "bg-destructive text-white hover:bg-destructive/90",
         outline:
-          "border border-primary/50 bg-card text-foreground hover:border-ink hover:bg-primary/5",
+          "border border-border bg-card/60 text-foreground hover:border-ink/60 hover:bg-primary/5",
         secondary: "bg-secondary text-secondary-foreground hover:bg-accent",
         ghost: "text-foreground hover:bg-muted",
         link: "text-ink underline underline-offset-4 normal-case tracking-normal",

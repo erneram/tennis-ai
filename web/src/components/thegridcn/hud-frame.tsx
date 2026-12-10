@@ -1,4 +1,3 @@
-
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -6,48 +5,28 @@ interface HUDFrameProps extends React.HTMLAttributes<HTMLDivElement> {
   label?: string;
 }
 
-export function HUDFrame({
-  label,
-  children,
-  className,
-  ...props
-}: HUDFrameProps) {
+/** A glass panel with a cyan light along its top edge and two corner brackets. */
+export function HUDFrame({ label, children, className, ...props }: HUDFrameProps) {
   return (
-    <div
-      data-slot="tron-hud-frame"
-      className={cn(
-        "relative border border-primary/40 bg-card",
-        className
-      )}
-      {...props}
-    >
-      {/* Top left corner */}
-      <div className="absolute -top-px -left-px h-4 w-4 border-primary border-t-2 border-l-2" />
-      {/* Top right corner */}
-      <div className="absolute -top-px -right-px h-4 w-4 border-primary border-t-2 border-r-2" />
-      {/* Bottom left corner */}
-      <div className="absolute -bottom-px -left-px h-4 w-4 border-primary border-b-2 border-l-2" />
-      {/* Bottom right corner */}
-      <div className="absolute -right-px -bottom-px h-4 w-4 border-primary border-r-2 border-b-2" />
-
-      {/* Label */}
-      {label ? (
-        <h2 className="label-hud absolute -top-2.5 left-4 bg-background px-2 text-ink">
-          {label}
-        </h2>
-      ) : null}
-
-      {/* Grid pattern overlay */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage:
-            "linear-gradient(var(--primary) 1px, transparent 1px), linear-gradient(90deg, var(--primary) 1px, transparent 1px)",
-          backgroundSize: "20px 20px",
-        }}
+    <div data-slot="tron-hud-frame" className={cn("glass relative", className)} {...props}>
+      <span aria-hidden="true" className="light-line absolute inset-x-8 -top-px h-px" />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-px -left-px size-3 rounded-tl-xl border-primary/70 border-t border-l"
       />
-
-      <div className="relative p-5 sm:p-6">{children}</div>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-px -bottom-px size-3 rounded-br-xl border-primary/70 border-r border-b"
+      />
+      <div className="relative p-5 sm:p-6">
+        {label ? (
+          <h2 className="label-hud mb-5 flex items-center gap-2 text-ink">
+            <span aria-hidden="true" className="light-line h-px w-4" />
+            {label}
+          </h2>
+        ) : null}
+        {children}
+      </div>
     </div>
   );
 }

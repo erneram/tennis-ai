@@ -76,7 +76,7 @@ export function InputPanel(p: Props) {
                 muted
                 playsInline
                 preload="metadata"
-                className="aspect-video w-full rounded-sm object-contain"
+                className="aspect-video w-full rounded-lg object-contain"
               />
               <figcaption className="mt-2 flex items-center gap-2 text-base">
                 <span className="label-hud text-muted-foreground">Elegido</span>
@@ -113,12 +113,12 @@ export function InputPanel(p: Props) {
             </div>
           </section>
 
-          <Button size="lg" className="w-full" disabled={!p.chosen || p.running} onClick={p.onAnalyze}>
+          <Button size="lg" className="w-full shadow-[var(--glow)] disabled:shadow-none" disabled={!p.chosen || p.running} onClick={p.onAnalyze}>
             {p.running ? "Analizando…" : "Analizar saque"}
           </Button>
 
           <Accordion type="single" collapsible>
-            <AccordionItem value="tips" className="border-primary/30 border-t">
+            <AccordionItem value="tips" className="border-border border-t">
               <AccordionTrigger>Cómo grabar el saque</AccordionTrigger>
               <AccordionContent>
                 <Tips tips={p.config?.tips ?? []} />

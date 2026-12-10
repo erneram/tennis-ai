@@ -21,9 +21,9 @@ export function Badge({
   const variants: Record<string, string> = {
     danger: "border-destructive/40 bg-destructive/10 text-destructive",
     default: "border-ink/40 bg-primary/10 text-ink",
-    outline: "border-foreground/25 bg-muted text-muted-foreground",
+    outline: "border-border bg-muted/60 text-muted-foreground",
     success: "border-success/40 bg-success/10 text-success",
-    warning: "border-warning-ink/50 bg-warning text-warning-foreground",
+    warning: "border-warning/40 bg-warning/10 text-warning",
   };
 
   const dotColors: Record<string, string> = {
@@ -31,7 +31,7 @@ export function Badge({
     default: "bg-primary",
     outline: "bg-muted-foreground",
     success: "bg-success",
-    warning: "bg-warning-ink",
+    warning: "bg-warning",
   };
 
   return (

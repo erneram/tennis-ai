@@ -16,7 +16,6 @@ import {
 } from "@/api"
 import { InputPanel, SessionPanel, type Chosen } from "@/components/InputPanel"
 import { ResultPanel, type Attempt } from "@/components/ResultPanel"
-import { UplinkHeader } from "@/components/thegridcn/uplink-header"
 import { Toaster } from "@/components/ui/sonner"
 
 export type Run =
@@ -132,27 +131,28 @@ export default function App() {
 
   return (
     <div className="min-h-dvh">
-      <UplinkHeader
-        leftText={
-          <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-2 rounded-full bg-success" />
-            {LOCAL ? "Local · sin internet" : "En línea"}
-          </span>
-        }
-        rightText={config ? `${config.model} · ${config.version}` : "Cargando modelo…"}
-        className="bg-card"
-      />
-
-      <header className="mx-auto flex max-w-[1440px] flex-wrap items-end justify-between gap-x-6 gap-y-1 px-4 pt-6 pb-6 sm:px-6 lg:px-10 lg:pt-8">
-        <div>
-          <h1 className="font-display font-bold text-3xl tracking-[0.08em] sm:text-4xl">
-            SERVE <span className="text-ink">LAB</span>
-          </h1>
-          <p className="mt-1 text-lg text-muted-foreground">Análisis de saque con MediaPipe y redes entrenadas por el equipo</p>
+      <header className="sticky top-0 z-40 border-border/70 border-b bg-background/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+          <div className="flex min-w-0 items-baseline gap-4">
+            <h1 className="shrink-0 font-display font-bold text-xl tracking-[0.12em] sm:text-2xl">
+              SERVE <span className="text-ink [text-shadow:var(--glow)]">LAB</span>
+            </h1>
+            <p className="hidden truncate text-muted-foreground md:block">
+              Análisis de saque con MediaPipe y redes entrenadas por el equipo
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-3 font-mono text-muted-foreground text-xs uppercase tracking-[0.12em]">
+            <span className="flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1.5">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-success shadow-[0_0_8px_var(--success)]" />
+              {LOCAL ? "Local · sin internet" : "En línea"}
+            </span>
+            <span className="hidden lg:inline">{config ? `${config.model} · ${config.version}` : "Cargando modelo…"}</span>
+          </div>
         </div>
+        <span aria-hidden="true" className="light-line absolute inset-x-0 -bottom-px h-px opacity-40" />
       </header>
 
-      <main className="mx-auto grid max-w-[1440px] gap-8 px-4 pb-10 sm:px-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:px-10">
+      <main className="mx-auto grid max-w-[1440px] gap-6 px-4 pt-6 pb-10 sm:px-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:px-10 lg:pt-8">
         <InputPanel
           key={resetKey}
           config={config}
@@ -161,7 +161,7 @@ export default function App() {
           running={running}
           onAnalyze={() => chosen && analyze(sourceOf(chosen))}
         />
-        <div ref={results} className="min-w-0 scroll-mt-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div ref={results} className="min-w-0 scroll-mt-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <ResultPanel config={config} run={run} current={current} previous={previous} summary={summary} />
         </div>
         <SessionPanel
@@ -175,7 +175,7 @@ export default function App() {
         />
       </main>
 
-      <footer className="mx-auto max-w-[1440px] px-4 pb-8 text-muted-foreground sm:px-6 lg:px-10">
+      <footer className="mx-auto max-w-[1440px] px-4 pb-8 text-muted-foreground text-sm sm:px-6 lg:px-10">
         No reemplaza a un entrenador.
       </footer>
       <Toaster position="top-center" />
