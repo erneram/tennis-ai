@@ -4,15 +4,14 @@ today's session and of the player's last sessions.
     uv run --env-file .env --group claude python -m app.session <video> --player ea --coach
 
 Off unless asked, because everything else in the app runs on the Mac. Only counts leave it: per
-session, the serves analyzed, in how many each point came up and the median probability that the
-tossing arm drops early, plus the drills of drills.yaml. No video, image, player ID or date. Needs
+session, the serves analyzed, in how many each point came up and in how many each part of the
+serve measured unlike the professionals, plus the drills of drills.yaml. No video, image, player ID or date. Needs
 ANTHROPIC_API_KEY. The plan may only name drills of drills.yaml and is checked as core.llm checks
 the local model's answers; when the call fails, the app's own summary stands.
 """
 
 import json
 from collections import Counter
-from statistics import median
 
 from app.service import ASPECTS, DRILLS
 from core.llm import validate
@@ -30,15 +29,15 @@ SCHEMA = {
 }
 SYSTEM = """You are a tennis coach writing to an amateur player about their serve. You get the \
 player's practice sessions, oldest first, as a serve-analysis app counted them: how many serves it \
-analyzed, in how many of them each part of the serve needed work, and the median probability \
-(0 to 1) that the tossing arm drops early. The last session is today's. You also get the drills \
-the app has.
+analyzed, in how many of them each part of the serve needed work (a point, with a drill), and in \
+how many each part measured unlike the professionals' serves (an observation, no drill). The last \
+session is today's. You also get the drills the app has.
 
 Write in Spanish, to "tú", short and plain, for someone who reads no statistics:
 - progress: one or two sentences on what changed from the earlier sessions to today; with only \
 one session, what today showed.
-- plan: the next practice in 3 to 5 short numbered steps, using only the given drills, the part \
-that came up most first.
+- plan: the next practice in 3 to 5 short numbered steps, using only the given drills, the point \
+that came up most first. An observation may only be named as something to watch.
 - drills: the ids of the drills the plan uses, in order.
 
 Do not invent drills, diagnoses or parts of the serve the app did not count. The app can be \
@@ -46,12 +45,17 @@ wrong: say what the app saw, not what the player does."""
 
 
 def facts(sessions: list[list[dict]]) -> list[dict]:
-    """What is sent of each session (its attempts, app.api.to_json "record"): counts only."""
-    return [{"saques": len(attempts),
-             "puntos": {ASPECTS[point][0]: n for point, n
-                        in Counter(p for a in attempts for p in a["points"]).most_common()},
-             "prob_brazo_baja_mediana": round(median(a["probability"] for a in attempts), 2)}
-            for attempts in sessions]  # fmt: skip
+    """What is sent of each session (its attempts, app.api.to_json "record"): counts only. An
+    attempt saved before Dec 10 has no parts."""
+    out = []
+    for attempts in sessions:
+        said = Counter(point for a in attempts for point in a["points"])
+        away = Counter(part for a in attempts for part, status in a.get("parts", {}).items()
+                       if status == "outside")  # fmt: skip
+        out.append({"saques": len(attempts),
+                    "puntos": {ASPECTS[p][0]: n for p, n in said.most_common()},
+                    "distinto_a_profesionales": {ASPECTS[p][0]: n for p, n in away.most_common()}})  # fmt: skip
+    return out
 
 
 def plan(sessions: list[list[dict]], client=None) -> dict:

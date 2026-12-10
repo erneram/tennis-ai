@@ -7,9 +7,11 @@ the tossing arm drops early and which joints and moments the answer rests on
 (strokes/serve/gate.py), and the frames around contact become key moments and a slow motion with
 the skeleton drawn. The answer is a list of up to MAX_POINTS points to improve (points): the
 tossing arm and the aspects of the body in experiments/serve/points.csv (eval/body.py --levels),
-each with how often it was right on validation, its level (LEVELS) and its drill; and the other
-parts the app looked at (others). The toss height and the body measures that separate amateurs
-from professionals are shown next to the professionals'. What the player reads is in plain words
+each with how often it was right on validation, its level (LEVELS) and its drill; and every part
+of the serve the app looked at, in the order of the motion (parts), the points among them. The
+toss height and the body measures that separate amateurs from professionals (those of points.csv
+and of experiments/serve/free.csv, eval/phases.py) are shown next to the professionals' in the
+part they measure. What the player reads is in plain words
 (PLAIN, TRUST, BARS); the numbers go into each point's technical detail. No language model and no
 internet.
 """
@@ -67,20 +69,25 @@ PROS_TOSS = {r["measure"]: float(r["value"]) for r in csv.DictReader((_RESULTS /
              if r["group"] == "professionals"}  # fmt: skip
 POINTS = {r["aspect"]: r for r in csv.DictReader((_RESULTS / "points.csv").open())
           if r["level"] or r["described"]}  # fmt: skip
+# The measures the "Cuerpo" form asks nothing about that tell amateurs from professionals: next to
+# the professionals' range only, as a measure of points.csv with no level and no precision
+POINTS |= {r["aspect"]: r | {"level": "", "source": "", "model": "", "precision": ""}
+           for r in csv.DictReader((_RESULTS / "free.csv").open()) if r["described"]}  # fmt: skip
 BODY = {
     name: body.load(name)
     for name in {r["model"] for aspect, r in POINTS.items() if aspect != "toss"} - {""}
 }
 BODY_WEIGHTS = b"".join((_RESULTS / name).read_bytes()
-                        for name in ["points.csv", *(f"{m}.pt" for m in sorted(BODY))])  # fmt: skip
+                        for name in ["points.csv", "free.csv", *(f"{m}.pt" for m in sorted(BODY))])  # fmt: skip
 LEVELS = {"validated": "Modelo validado", "trial": "Modelo en prueba",
           "measure": "Medida frente a profesionales", "exploratory": "Modelo exploratorio",
           "value": "Modelo elegido por valor"}  # fmt: skip
 MAX_POINTS = 3  # points to improve one analysis gives at most
 # The parts of the serve the app speaks of, in the order of the motion: name and drill
 ASPECTS = {"toss": ("Brazo que lanza", "toss_hold"), "legs": ("Piernas", "knee_load"),
-           "racket_drop": ("Caída de la raqueta", None),
+           "racket_drop": ("Caída de la raqueta", None), "jump": ("Impulso hacia arriba", None),
            "arm_at_contact": ("Brazo al impacto", "high_reach"),
+           "trunk": ("Cuerpo hacia la cancha", None),
            "landing": ("Aterrizaje", "land_and_hold")}  # fmt: skip
 # Each part of the serve in plain words, for a player who reads no numbers, as the questions of
 # the labeling forms put it: what the app saw when it marks the part ("back" when its measure is
@@ -107,11 +114,25 @@ PLAIN = {
         "goal": "Lo ideal: que caiga detrás de la espalda, como si te rascaras, y luego suba hacia "
                 "la pelota.",
     },
+    "jump": {
+        "improve": "Al subir a pegarle te impulsas poco con las piernas: tu cadera sube menos que "
+                   "la de los profesionales.",
+        "fine": "Al subir a pegarle te impulsas hacia arriba con las piernas.",
+        "goal": "Lo ideal: empujar el piso con las piernas para que todo el cuerpo suba hacia la "
+                "pelota.",
+    },
     "arm_at_contact": {
         "improve": "Le pegas a la pelota más abajo de lo que alcanzas: al pegarle, tu brazo no "
                    "llega estirado hacia arriba.",
         "fine": "Le pegas a la pelota arriba, con el brazo estirado.",
         "goal": "Lo ideal: el brazo estirado, casi vertical, pegándole lo más alto que alcanzas.",
+    },
+    "trunk": {
+        "back": "Al pegarle, tu cuerpo se va hacia atrás en vez de ir hacia la cancha.",
+        "improve": "Al pegarle, tu cuerpo va casi derecho; el de los profesionales ya va "
+                   "inclinado hacia la cancha.",
+        "fine": "Al pegarle, tu cuerpo va inclinado hacia la cancha.",
+        "goal": "Lo ideal: pegarle con el cuerpo yendo hacia adelante, hacia dentro de la cancha.",
     },
     "landing": {
         "back": "Después de pegarle te vas hacia atrás en vez de entrar a la cancha.",
@@ -139,10 +160,12 @@ TRUST = {"validated": "Pasó todas nuestras pruebas.",
          "value": "Tómalo como una sugerencia, no como un hecho."}  # fmt: skip
 # What each bar of the comparison with the professionals shows
 BARS = {
-    "toss_height": "Qué tan arriba sigue tu mano de lanzamiento cuando la raqueta está atrás.",
+    "toss": "Qué tan arriba sigue tu mano de lanzamiento cuando la raqueta está atrás.",
     "legs": "Cuánto bajas la cadera al doblar las rodillas.",
     "racket_drop": "Cuánto cae tu raqueta detrás de la espalda antes de subir a pegarle.",
+    "jump": "Cuánto sube tu cadera desde las rodillas dobladas hasta el golpe.",
     "arm_at_contact": "Qué tan arriba le pegas a la pelota.",
+    "trunk": "Qué tan adelante, hacia la cancha, van tus hombros al pegarle.",
     "landing": "Cuánto avanzas después de pegarle.",
 }
 # Each aspect of the body as a number, for the technical detail: its audited measure
@@ -163,25 +186,28 @@ UNDER_ZERO = {
 # point, outside or inside the professionals' range; or not seen in the video
 STATES = {"improve": "A mejorar", "fine": "Sin problema", "outside": "Distinto a los profesionales",
           "inside": "Parecido a los profesionales", "unseen": "No se ve en el video"}  # fmt: skip
-# The aspects of the "Cuerpo" form the app says nothing about, unless points.csv has them
+# The parts the app says nothing about, unless points.csv or free.csv has them: the aspects of
+# the "Cuerpo" form, and two whose measures did not tell amateurs from professionals (body.FREE)
 UNCHECKED = [text for aspect, text in {
-    "legs": "las piernas", "shoulders": "los hombros",
+    "legs": "las piernas", "shoulders": "los hombros", "trophy": "la posición de trofeo",
     "racket_at_peak": "dónde está la raqueta cuando la pelota llega arriba",
     "racket_drop": "la caída de la raqueta", "arm_at_contact": "el brazo al impacto",
-    "landing": "el aterrizaje"}.items() if aspect not in POINTS]  # fmt: skip
-LEGS = ("legs", "landing")  # aspects read from the legs: they need them seen
+    "landing": "el aterrizaje", "follow_through": "cómo terminas el golpe"}.items()
+    if aspect not in POINTS]  # fmt: skip
+LEGS = ("legs", "jump", "landing")  # aspects read from the legs and hips: they need them seen
 # Camera behind the player looking at the net (answer["view"], from the shoulder width): the models
-# of the legs and the landing read where the body moves across the image, which from behind is
-# depth, and were never checked there; the tossing arm, the racket and the toss height are heights
+# of the legs and the landing and the trunk's measure read where the body moves across the image,
+# which from behind is depth, and the jump's range comes from side views: none was checked there;
+# the tossing arm, the racket and the toss height are heights
 # ponytail: a camera in front of the player (at the net) looks the same and is taken as behind
-SIDE_ONLY = ("legs", "landing")
+SIDE_ONLY = ("legs", "jump", "trunk", "landing")
 # What the model of the tossing arm is worth from behind (Nov 26), on serves it never trained on
 # (6 YouTube players and JC's first 7, eval/serve/labels.csv): it marked 4 of 82 without the
 # problem and found 3 of the 5 with it, which come from two players only
 BEHIND = ("Desde atrás lo probamos en pocos saques: lo marcó de más en 4 de 82 sin el problema y "
           "encontró 3 de 5 con él; con tan pocos todavía no sabemos bien cuántos encuentra desde "
           "esa vista.")  # fmt: skip
-ANSWER = 9  # what a saved answer holds (9: contact, slow motion); a new one remakes the cache
+ANSWER = 10  # what a saved answer holds (10: body.free); a new one remakes the cache
 # Each key moment: its name, the aspect it shows and the part of the body drawn in orange
 MOMENTS = {"bend": ("Piernas flexionadas", "legs", "legs"),
            "arm_up": ("Brazo que lanza arriba", None, "toss"),
@@ -257,8 +283,8 @@ def toss_height(answer: dict) -> dict:
     height = answer["toss_height"]
     median = PROS_TOSS["toss height (median, torso lengths)"]
     floor = PROS_TOSS["toss height (10th percentile, torso lengths)"]
-    return {"aspect": "toss_height", "label": "Altura de la mano que lanza",
-            "caption": BARS["toss_height"], "value": round(height, 2),
+    return {"aspect": "toss", "label": "Altura de la mano que lanza",
+            "caption": BARS["toss"], "value": round(height, 2),
             "pros_median": round(median, 2), "pros_floor": round(floor, 2),
             "in_range": height >= floor}  # fmt: skip
 
@@ -274,17 +300,17 @@ def measured(aspect: str, answer: dict) -> tuple[str, str]:
     return sentence.format(value).capitalize() + ".", pros
 
 
-def compared(answer: dict) -> list[dict]:
-    """The measures that separate amateurs from professionals next to the professionals', in
-    the order of the motion: the toss height and those of the body (`described` in POINTS). Each
-    is a bar on the page, with what it shows in plain words (BARS)."""
-    return [toss_height(answer)] + [
+def compared(answer: dict) -> dict[str, dict]:
+    """The measures that separate amateurs from professionals next to the professionals', by the
+    part they measure: the toss height and those of the body (`described` in POINTS). Each is a
+    bar on the page, with what it shows in plain words (BARS)."""
+    return {m["aspect"]: m for m in [toss_height(answer)] + [
         {"aspect": aspect, "label": ASPECTS[aspect][0], "caption": BARS[aspect],
          "value": round(-answer["body"][aspect], 2),
          "pros_median": round(-float(row["pros_median"]), 2),
          "pros_floor": round(-float(row["pros_p90"]), 2),
          "in_range": answer["body"][aspect] <= float(row["pros_p90"])}
-        for aspect, row in POINTS.items() if row["described"]]  # fmt: skip
+        for aspect, row in POINTS.items() if row["described"]]}  # fmt: skip
 
 
 def sure(precision: float) -> tuple[str, str, str]:
@@ -390,17 +416,20 @@ def points(answer: dict) -> list[dict]:
     return [point for *_, point in found[:MAX_POINTS]]
 
 
-def others(answer: dict, found: list[dict]) -> list[dict]:
-    """The parts the app looked at that are not among the points `found`, in the order of the
-    motion and in plain words: fine, next to the professionals' range (a measure with no point,
-    with how often the amateur serves outside it were marked), not seen, or past its threshold
-    with MAX_POINTS surer points before it."""
-    out = []
+def parts(answer: dict, found: list[dict]) -> list[dict]:
+    """Every part of the serve the app looked at, in the order of the motion and in plain words:
+    one of the points `found` (`point`: its place among them, from 1), fine, next to the
+    professionals' range (a measure with no point, with how often the amateur serves outside it
+    were marked), not seen, or past its threshold with MAX_POINTS surer points before it. A part
+    seen with a measure next to the professionals' has it (`measure`, compared)."""
+    said, bars, out = [point["aspect"] for point in found], compared(answer), []
     for aspect, (name, _) in ASPECTS.items():
-        if aspect not in POINTS or aspect in {point["aspect"] for point in found}:
+        if aspect not in POINTS:
             continue
         status, _ = state(aspect, answer)
         part = {"aspect": aspect, "label": name, "status": status, "status_label": STATES[status]}
+        if aspect in said:
+            part["point"] = said.index(aspect) + 1
         if status == "unseen":
             part["seen"] = ("Desde atrás no lo medimos: graba de lado para verlo."
                             if aspect in SIDE_ONLY and answer.get("view") == "behind" else
@@ -415,11 +444,15 @@ def others(answer: dict, found: list[dict]) -> list[dict]:
         if status == "inside":
             part["note"] = "Es solo una observación."
         if status == "outside":
-            part["note"] = ("Es solo una observación, sin ejercicio. "
-                            + sure(float(POINTS[aspect]["precision"]))[2])  # fmt: skip
-        if status == "improve":
+            precision = POINTS[aspect]["precision"]
+            part["note"] = "Es solo una observación, sin ejercicio. " + (
+                sure(float(precision))[2] if precision else
+                "Sale de comparar tu video con saques de profesionales; nadie lo ha revisado a ojo.")  # fmt: skip
+        if status == "improve" and aspect not in said:
             part["note"] = (f"También lo marcamos, pero damos {MAX_POINTS} puntos como máximo y los "
                             "otros son más probables.")  # fmt: skip
+        if aspect in bars and status != "unseen":
+            part["measure"] = bars[aspect]
         out.append(part)
     return out
 
@@ -567,6 +600,7 @@ def run_analysis(video_path, progress) -> dict:
     values = body.measures(x[None], mask[None], audited=True)
     answer["toss_height"] = float(body.toss_height(x[None], mask[None])[0])
     answer["body"] = {aspect: float(values[aspect][0]) for aspect in BODY_TEXT}
+    answer["body"] |= {aspect: float(v[0]) for aspect, v in body.free(x[None], mask[None]).items()}
     # Where the body measures read the knees and contact, in frames of the window from its contact
     answer["frames"] = {name: int(frame[0]) - dataset.BEFORE
                         for name, frame in body.instants(x[None], mask[None]).items()}  # fmt: skip

@@ -25,6 +25,9 @@ POINTS = {
     "landing": {"level": "trial", "source": "model", "model": "mx", "precision": "0.73",
                 "pros_rate": "0.07", "described": "", "pros_median": "-0.46",
                 "pros_p90": "-0.26"},
+    # What eval/phases.py may write to free.csv, as app.service reads it: no level, no precision
+    "trunk": {"level": "", "source": "", "model": "", "precision": "", "described": "yes",
+              "pros_median": "-0.44", "pros_p90": "-0.39"},
 }  # fmt: skip
 
 
@@ -54,13 +57,14 @@ def levels(monkeypatch):
 
 
 def answer(probability=0.64, seeds=(0.6, 0.62, 0.66, 0.64, 0.7), landing=0.8, reach=0.57,
-           legs_seen=1.0, advance=0.1, legs=0.2, view="side"):  # fmt: skip
+           legs_seen=1.0, advance=0.1, legs=0.2, view="side", lean=0.1):  # fmt: skip
     fall = np.zeros((4, 8))  # the app model's parts (M1e: elbows and wrists)
     fall[1, 4] = 0.05  # tossing wrist, from 0.53 s before contact
     return {"probability": probability, "seeds": list(seeds), "threshold": 0.2,
             "drops_early": probability >= 0.2, "tossing_side": "left", "drop_seconds": 0.4,
             "seen": 0.95, "contact": 90, "occlusion": fall.tolist(), "toss_height": 0.4,
-            "body": {"legs": -0.3, "racket_drop": -0.02, "arm_at_contact": -reach, "landing": -advance},
+            "body": {"legs": -0.3, "racket_drop": -0.02, "arm_at_contact": -reach, "landing": -advance,
+                     "trunk": -lean},
             "needs_work": {"landing": {"probability": landing, "seeds": [landing] * 5},
                            "legs": {"probability": legs, "seeds": [legs] * 5}},
             "legs_seen": legs_seen, "landing_seen": True, "view": view}  # fmt: skip
@@ -128,13 +132,25 @@ def test_an_uploaded_video_gives_the_points_its_moments_and_slow_motion(api, mon
     assert "5 de 5 versiones del modelo lo marcan" in landing["detail"]
     assert "baja del hombro 0.40 s antes" in toss["detail"]
     assert "En validación acertó 20% de las veces que lo marcó" in toss["detail"]
-    # The other parts the app looked at, in the order of the motion
-    assert [(o["aspect"], o["status"]) for o in result["others"]] == [
-        ("legs", "fine"), ("racket_drop", "outside")]  # fmt: skip
-    legs, drop = result["others"]
+    # Every part the app looked at, in the order of the motion, the points among them
+    assert [(o["aspect"], o["status"], o.get("point")) for o in result["parts"]] == [
+        ("toss", "improve", 3), ("legs", "fine", None), ("racket_drop", "outside", None),
+        ("arm_at_contact", "improve", 1), ("trunk", "outside", None),
+        ("landing", "improve", 2)]  # fmt: skip
+    toss_part, legs, drop, reach, trunk, _ = result["parts"]
     assert legs["seen"] == "Doblas las rodillas antes de subir a pegarle." and "goal" not in legs
     assert drop["seen"].startswith("Antes de subir a pegarle, tu raqueta casi no cae")
     assert drop["goal"].startswith("Lo ideal") and drop["note"].endswith("se equivoca seguido.")
+    assert "note" not in reach and "measure" not in legs
+    # A measure with no answers to check it against says so, and has no drill
+    assert trunk["seen"].startswith("Al pegarle, tu cuerpo va casi derecho")
+    assert trunk["note"].endswith("nadie lo ha revisado a ojo.")
+    # The measures next to the professionals' are in the part they measure
+    height, reach = toss_part["measure"], reach["measure"]
+    assert not height["in_range"] and height["value"] == 0.4
+    assert reach["caption"] == "Qué tan arriba le pegas a la pelota."
+    assert (reach["value"], reach["pros_median"], reach["pros_floor"]) == (0.57, 1.02, 0.89)
+    assert not reach["in_range"] and trunk["measure"]["pros_floor"] == 0.39
     assert [(m["id"], m["evidence"]) for m in result["moments"]] == [
         ("bend", False), ("arm_down", True), ("contact", True)]  # fmt: skip
     assert result["moments"][2]["note"] == "En naranja: el brazo de la raqueta."
@@ -145,13 +161,7 @@ def test_an_uploaded_video_gives_the_points_its_moments_and_slow_motion(api, mon
     assert result["record"] == result["record"] | {
         "category": "toss_arm_drops_early", "drill_id": "high_reach",
         "points": ["arm_at_contact", "landing", "toss"]}  # fmt: skip
-    assert [c["aspect"] for c in result["compare"]] == [
-        "toss_height", "racket_drop", "arm_at_contact"]  # fmt: skip
-    height, _, reach = result["compare"]
-    assert not height["in_range"] and height["value"] == 0.4
-    assert reach["caption"] == "Qué tan arriba le pegas a la pelota."
-    assert (reach["value"], reach["pros_median"], reach["pros_floor"]) == (0.57, 1.02, 0.89)
-    assert not reach["in_range"]
+    assert result["record"]["parts"] == {p["aspect"]: p["status"] for p in result["parts"]}
     assert client.get(result["moments"][0]["image_url"]).status_code == 200
     assert client.get(result["slow_url"]).content == b"mp4"
     assert client.get(f"/api/files/{job}/..%2Fvideo.mov").status_code == 404
@@ -168,8 +178,8 @@ def test_of_four_points_past_their_threshold_the_three_surest_are_given(api, mon
     assert "Es exploratorio" in result["points"][2]["detail"]
     assert result["points"][2]["drill"]["name"] == "Carga de piernas"
     # The tossing arm is still said, among the other parts
-    toss = result["others"][0]
-    assert (toss["aspect"], toss["status_label"]) == ("toss", "A mejorar")
+    toss = result["parts"][0]
+    assert (toss["aspect"], toss["status_label"], toss.get("point")) == ("toss", "A mejorar", None)
     assert toss["note"].startswith("También lo marcamos, pero damos 3 puntos como máximo")
 
 
@@ -181,7 +191,7 @@ def test_a_fine_tossing_arm_is_one_more_part_looked_at(api, monkeypatch, tmp_pat
     )
     assert "la cadera retrocede 0.11 torsos" in result["points"][1]["detail"]
     assert result["drill"]["name"] == "Alcanzar el punto más alto"
-    toss = result["others"][0]
+    toss = result["parts"][0]
     assert (toss["aspect"], toss["status_label"]) == ("toss", "Sin problema")
     assert toss["seen"].startswith("Mantienes arriba el brazo con el que lanzas la pelota")
     assert result["record"] == result["record"] | {"category": "no_clear_problem",
@@ -189,8 +199,9 @@ def test_a_fine_tossing_arm_is_one_more_part_looked_at(api, monkeypatch, tmp_pat
     # The legs unseen: nothing is said about them or the landing
     unseen = analyzed(api, monkeypatch, tmp_path, probability=0.1, seeds=(0.1,) * 5, legs_seen=0.4)
     assert [p["aspect"] for p in unseen["points"]] == ["arm_at_contact"]
-    assert {o["aspect"]: o["status"] for o in unseen["others"]} == {
-        "toss": "fine", "legs": "unseen", "racket_drop": "outside", "landing": "unseen"}  # fmt: skip
+    assert {o["aspect"]: o["status"] for o in unseen["parts"]} == {
+        "toss": "fine", "legs": "unseen", "racket_drop": "outside", "arm_at_contact": "improve",
+        "trunk": "outside", "landing": "unseen"}  # fmt: skip
 
 
 def test_from_behind_the_legs_and_landing_are_not_said_and_the_arm_is_at_most_medium(
@@ -198,10 +209,11 @@ def test_from_behind_the_legs_and_landing_are_not_said_and_the_arm_is_at_most_me
 ):
     result = analyzed(api, monkeypatch, tmp_path, legs=0.9, view="behind")
     assert [p["aspect"] for p in result["points"]] == ["arm_at_contact", "toss"]
-    others = {o["aspect"]: o for o in result["others"]}
+    others = {o["aspect"]: o for o in result["parts"] if "point" not in o}
     assert {a: o["status"] for a, o in others.items()} == {
-        "legs": "unseen", "racket_drop": "outside", "landing": "unseen"}  # fmt: skip
+        "legs": "unseen", "racket_drop": "outside", "trunk": "unseen", "landing": "unseen"}  # fmt: skip
     assert others["landing"]["seen"] == "Desde atrás no lo medimos: graba de lado para verlo."
+    assert "measure" not in others["trunk"]  # an unseen part shows no measure
     assert result["toss"]["confidence_label"] == "media"  # "alta" from the side (first test)
     assert result["toss"]["certainty"].endswith("encuentra desde esa vista.")
     assert result["points"][1]["detail"].endswith("encuentra desde esa vista.")
@@ -237,8 +249,8 @@ def test_nothing_past_its_threshold_is_no_clear_problem(api, monkeypatch, tmp_pa
                       reach=1.0)  # fmt: skip
     assert result["points"] == [] and result["title"] == "No vemos un problema claro"
     assert result["drill"]["name"] == "Repetir el mismo saque"
-    assert {c["aspect"]: c["in_range"] for c in result["compare"]} == {
-        "toss_height": False, "racket_drop": False, "arm_at_contact": True}  # fmt: skip
+    assert {p["aspect"]: p["measure"]["in_range"] for p in result["parts"] if "measure" in p} == {
+        "toss": False, "racket_drop": False, "arm_at_contact": True, "trunk": False}  # fmt: skip
     assert result["record"]["points"] == []
 
 
@@ -260,23 +272,27 @@ def test_a_retake_an_unknown_demo_and_a_forged_summary(api, monkeypatch):
     assert "error" in answer_
     # The racket drop is an aspect with no drill, so the app never gives it as a point
     no_drill = {"time": "10:00", "category": "no_clear_problem", "probability": 0.5,
-                "drill_id": "steady_serves", "points": ["racket_drop"]}  # fmt: skip
+                "drill_id": "steady_serves", "points": ["racket_drop"], "parts": {}}  # fmt: skip
     answer_ = client.post("/api/summary", json={"player": "", "attempts": [no_drill]}).json()
     assert "error" in answer_
 
 
 def test_the_summary_counts_each_point_over_the_session(api):
     first = {"time": "10:00", "category": "toss_arm_drops_early", "probability": 0.64,
-             "drill_id": "high_reach", "points": ["arm_at_contact", "toss"]}  # fmt: skip
+             "drill_id": "high_reach", "points": ["arm_at_contact", "toss"],
+             "parts": {"toss": "improve", "jump": "outside", "trunk": "outside"}}  # fmt: skip
     last = {**first, "time": "10:05", "category": "no_clear_problem", "probability": 0.12,
-            "points": ["arm_at_contact"]}  # fmt: skip
+            "points": ["arm_at_contact"], "parts": {"jump": "inside", "trunk": "outside"}}  # fmt: skip
     client = TestClient(api.app)
     summary = client.post("/api/summary", json={"player": "", "attempts": [first, last]}).json()
     assert summary["text"] == (
-        "En 2 intento(s) salió: brazo al impacto en 2, brazo que lanza en 1."
+        "En 2 intento(s) salió: brazo al impacto en 2, brazo que lanza en 1. Distinto a los "
+        "profesionales: cuerpo hacia la cancha en 2, impulso hacia arriba en 1."
     )
+    forged = {**last, "parts": {"trunk": "lejos"}}
+    assert "error" in client.post("/api/summary", json={"attempts": [forged]}).json()
     assert summary["focus_label"] == "Alcanzar el punto más alto" and summary["saved"] is False
-    clear = {**last, "drill_id": "steady_serves", "points": []}
+    clear = {**last, "drill_id": "steady_serves", "points": [], "parts": {}}
     summary = client.post("/api/summary", json={"player": "", "attempts": [clear]}).json()
     assert summary["text"] == "En 1 intento(s) no vimos un problema claro."
     assert summary["focus_label"] == "Repetir el mismo saque"

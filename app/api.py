@@ -28,6 +28,7 @@ from starlette.datastructures import UploadFile
 
 from app.service import (
     ASPECTS,
+    BODY,
     CONFIDENCE,
     DEMO_VIDEOS,
     DRILLS,
@@ -37,12 +38,12 @@ from app.service import (
     OUTPUT_DIR,
     PARTS,
     RECORDING_TIPS,
+    STATES,
     UNCHECKED,
     analysis,
     certainty,
-    compared,
     confidence,
-    others,
+    parts,
     points,
     prepare_demo,
     reason,
@@ -77,8 +78,9 @@ def config():
              "label": ("Profesional" if p.stem.startswith("pro") else "Amateur") + f" · {p.stem}",
              "video_url": f"/api/demo/{p.name}"} for p in DEMO_VIDEOS]  # fmt: skip
     tips = [line[2:] for line in RECORDING_TIPS.splitlines() if line.startswith("- ")]
-    return {"model": f"MediaPipe + {MODEL['name'].upper()}", "version": "modelo propio",
-            "demo": demo, "tips": tips}  # fmt: skip
+    models = " + ".join(name.upper() for name in [MODEL["name"], *sorted(BODY)])
+    return {"model": f"MediaPipe + {models}", "version": "modelos propios", "demo": demo,
+            "tips": tips}  # fmt: skip
 
 
 @app.get("/api/demo/{name}")
@@ -207,6 +209,8 @@ def to_json(job: str, result: dict) -> dict:
     category = baseline.POSITIVE if drops else baseline.NEGATIVE
     found = points(answer)
     said = [p["aspect"] for p in found]
+    looked = parts(answer, found)
+    status = {part["aspect"]: part["status"] for part in looked}
     drill_id = found[0]["drill_id"] if found else "steady_serves"
     drill = DRILLS[drill_id]
     level = confidence(answer)
@@ -224,7 +228,7 @@ def to_json(job: str, result: dict) -> dict:
             | {"drill": {k: DRILLS[point["drill_id"]][k] for k in ("name", "instructions")}}
             for point in found
         ],
-        "others": others(answer, found),
+        "parts": looked,
         "unchecked": UNCHECKED,
         "drill": {"name": drill["name"], "instructions": drill["instructions"]},
         "moments": [
@@ -237,7 +241,6 @@ def to_json(job: str, result: dict) -> dict:
             }
             for name in result["images"]
         ],
-        "compare": compared(answer),
         # How the model of the tossing arm decided: its probability, seeds and occlusion map
         "toss": {
             "drops_early": drops,
@@ -255,15 +258,15 @@ def to_json(job: str, result: dict) -> dict:
             },
         },
         "slow_url": f"/api/files/{job}/slow.mp4",
-        "record": history.attempt(category, answer["probability"], drill_id, said),
+        "record": history.attempt(category, answer["probability"], drill_id, said, status),
     }
 
 
 def valid_attempt(attempt) -> bool:
     """Attempts come back from the page and go into the history and the summary. A point is an
-    aspect the app gives a drill for."""
+    aspect the app gives a drill for; `parts` is what each part the app looked at was (STATES)."""
     return (isinstance(attempt, dict) and set(attempt) == {"time", "category", "probability",
-                                                           "drill_id", "points"}
+                                                           "drill_id", "points", "parts"}
             and re.fullmatch(r"\d\d:\d\d", str(attempt["time"])) is not None
             and attempt["category"] in (baseline.POSITIVE, baseline.NEGATIVE)
             and isinstance(attempt["probability"], (int, float))
@@ -271,13 +274,19 @@ def valid_attempt(attempt) -> bool:
             and attempt["drill_id"] in DRILLS
             and isinstance(attempt["points"], list)
             and all(isinstance(p, str) and ASPECTS.get(p, ("", None))[1]
-                    for p in attempt["points"]))  # fmt: skip
+                    for p in attempt["points"])
+            and isinstance(attempt["parts"], dict)
+            and all(part in ASPECTS and status in STATES
+                    for part, status in attempt["parts"].items()))  # fmt: skip
 
 
 def session_summary(attempts: list[dict]) -> dict:
     """What the session showed, from the attempts alone: in how many of them each point came up,
-    and the drill of the one that came up most (of the last attempt when none did)."""
+    and each part measured unlike the professionals (attempts saved before Dec 10 have no parts),
+    and the drill of the point that came up most (of the last attempt when none did)."""
     count = Counter(point for a in attempts for point in a["points"])
+    away = Counter(part for a in attempts for part, status in a.get("parts", {}).items()
+                   if status == "outside")  # fmt: skip
     text = f"En {len(attempts)} intento(s) "
     if count:
         text += "salió: " + ", ".join(f"{ASPECTS[point][0].lower()} en {n}"
@@ -286,6 +295,9 @@ def session_summary(attempts: list[dict]) -> dict:
     else:
         text += "no vimos un problema claro."
         drill = DRILLS[attempts[-1]["drill_id"]]
+    if away:
+        text += " Distinto a los profesionales: " + ", ".join(
+            f"{ASPECTS[part][0].lower()} en {n}" for part, n in away.most_common()) + "."  # fmt: skip
     return {"text": text, "focus_label": drill["name"], "next_focus": drill["instructions"]}
 
 

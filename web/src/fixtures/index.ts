@@ -7,7 +7,7 @@ import type {
   Job,
   Moment,
   Occlusion,
-  OtherPart,
+  Part,
   Result,
   Source,
   Summary,
@@ -84,35 +84,49 @@ function occlusion(sign: number): Occlusion {
   return { parts: PARTS, starts: STARTS, values }
 }
 
-const compare = (height: number, fall: number, reach: number): Compared[] => [
-  {
-    aspect: "toss_height",
-    label: "Altura de la mano que lanza",
-    caption: "Qué tan arriba sigue tu mano de lanzamiento cuando la raqueta está atrás.",
-    value: height,
-    pros_median: 1.05,
-    pros_floor: 0.73,
-    in_range: height >= 0.73,
-  },
-  {
-    aspect: "racket_drop",
-    label: "Caída de la raqueta",
-    caption: "Cuánto cae tu raqueta detrás de la espalda antes de subir a pegarle.",
-    value: fall,
-    pros_median: 0.21,
-    pros_floor: 0.08,
-    in_range: fall >= 0.08,
-  },
-  {
-    aspect: "arm_at_contact",
-    label: "Brazo al impacto",
-    caption: "Qué tan arriba le pegas a la pelota.",
-    value: reach,
-    pros_median: 1.02,
-    pros_floor: 0.89,
-    in_range: reach >= 0.89,
-  },
-]
+/** A measure next to the professionals' (torso lengths, more is better). */
+const bar =
+  (aspect: string, label: string, caption: string, median: number, floor: number) =>
+  (value: number): Compared => ({
+    aspect,
+    label,
+    caption,
+    value,
+    pros_median: median,
+    pros_floor: floor,
+    in_range: value >= floor,
+  })
+const HEIGHT = bar(
+  "toss",
+  "Altura de la mano que lanza",
+  "Qué tan arriba sigue tu mano de lanzamiento cuando la raqueta está atrás.",
+  1.05,
+  0.73,
+)
+const FALL = bar(
+  "racket_drop",
+  "Caída de la raqueta",
+  "Cuánto cae tu raqueta detrás de la espalda antes de subir a pegarle.",
+  0.21,
+  0.08,
+)
+const JUMP = bar(
+  "jump",
+  "Impulso hacia arriba",
+  "Cuánto sube tu cadera desde las rodillas dobladas hasta el golpe.",
+  0.82,
+  0.53,
+)
+const REACH = bar("arm_at_contact", "Brazo al impacto", "Qué tan arriba le pegas a la pelota.", 1.02, 0.89)
+const TRUNK = bar(
+  "trunk",
+  "Cuerpo hacia la cancha",
+  "Qué tan adelante, hacia la cancha, van tus hombros al pegarle.",
+  0.44,
+  0.39,
+)
+const FREE_NOTE =
+  "Es solo una observación, sin ejercicio. Sale de comparar tu video con saques de profesionales; nadie lo ha revisado a ojo."
 
 const points: ImprovementPoint[] = [
   {
@@ -175,18 +189,17 @@ const points: ImprovementPoint[] = [
   },
 ]
 
-const others = (toss: boolean, fall: number): OtherPart[] => [
-  ...(toss
-    ? [
-        {
-          aspect: "toss",
-          label: "Brazo que lanza",
-          status: "fine" as const,
-          status_label: "Sin problema",
-          seen: "Mantienes arriba el brazo con el que lanzas la pelota hasta que la raqueta sube a pegarle.",
-        },
-      ]
-    : []),
+const dropParts: Part[] = [
+  {
+    aspect: "toss",
+    label: "Brazo que lanza",
+    status: "improve",
+    status_label: "A mejorar",
+    seen: points[2].seen,
+    goal: points[2].goal,
+    point: 3,
+    measure: HEIGHT(0.38),
+  },
   {
     aspect: "legs",
     label: "Piernas",
@@ -194,27 +207,120 @@ const others = (toss: boolean, fall: number): OtherPart[] => [
     status_label: "Sin problema",
     seen: "Doblas las rodillas antes de subir a pegarle.",
   },
-  fall >= 0.08
-    ? {
-        aspect: "racket_drop",
-        label: "Caída de la raqueta",
-        status: "inside",
-        status_label: "Parecido a los profesionales",
-        seen: "Antes de subir a pegarle, tu raqueta cae detrás de la espalda.",
-        note: "Es solo una observación.",
-      }
-    : {
-        aspect: "racket_drop",
-        label: "Caída de la raqueta",
-        status: "outside",
-        status_label: "Distinto a los profesionales",
-        seen: "Antes de subir a pegarle, tu raqueta casi no cae detrás de la espalda.",
-        goal: "Lo ideal: que caiga detrás de la espalda, como si te rascaras, y luego suba hacia la pelota.",
-        note: "Es solo una observación, sin ejercicio. Cuando la app marca esto, se equivoca seguido.",
-      },
+  {
+    aspect: "racket_drop",
+    label: "Caída de la raqueta",
+    status: "outside",
+    status_label: "Distinto a los profesionales",
+    seen: "Antes de subir a pegarle, tu raqueta casi no cae detrás de la espalda.",
+    goal: "Lo ideal: que caiga detrás de la espalda, como si te rascaras, y luego suba hacia la pelota.",
+    note: "Es solo una observación, sin ejercicio. Cuando la app marca esto, se equivoca seguido.",
+    measure: FALL(0.02),
+  },
+  {
+    aspect: "jump",
+    label: "Impulso hacia arriba",
+    status: "outside",
+    status_label: "Distinto a los profesionales",
+    seen: "Al subir a pegarle te impulsas poco con las piernas: tu cadera sube menos que la de los profesionales.",
+    goal: "Lo ideal: empujar el piso con las piernas para que todo el cuerpo suba hacia la pelota.",
+    note: FREE_NOTE,
+    measure: JUMP(0.3),
+  },
+  {
+    aspect: "arm_at_contact",
+    label: "Brazo al impacto",
+    status: "improve",
+    status_label: "A mejorar",
+    seen: points[0].seen,
+    goal: points[0].goal,
+    point: 1,
+    measure: REACH(0.57),
+  },
+  {
+    aspect: "trunk",
+    label: "Cuerpo hacia la cancha",
+    status: "outside",
+    status_label: "Distinto a los profesionales",
+    seen: "Al pegarle, tu cuerpo va casi derecho; el de los profesionales ya va inclinado hacia la cancha.",
+    goal: "Lo ideal: pegarle con el cuerpo yendo hacia adelante, hacia dentro de la cancha.",
+    note: FREE_NOTE,
+    measure: TRUNK(0.12),
+  },
+  {
+    aspect: "landing",
+    label: "Aterrizaje",
+    status: "improve",
+    status_label: "A mejorar",
+    seen: points[1].seen,
+    goal: points[1].goal,
+    point: 2,
+  },
 ]
 
-const UNCHECKED = ["los hombros", "dónde está la raqueta cuando la pelota llega arriba"]
+const proParts: Part[] = [
+  {
+    aspect: "toss",
+    label: "Brazo que lanza",
+    status: "fine",
+    status_label: "Sin problema",
+    seen: "Mantienes arriba el brazo con el que lanzas la pelota hasta que la raqueta sube a pegarle.",
+    measure: HEIGHT(1.05),
+  },
+  {
+    aspect: "legs",
+    label: "Piernas",
+    status: "fine",
+    status_label: "Sin problema",
+    seen: "Doblas las rodillas antes de subir a pegarle.",
+  },
+  {
+    aspect: "racket_drop",
+    label: "Caída de la raqueta",
+    status: "inside",
+    status_label: "Parecido a los profesionales",
+    seen: "Antes de subir a pegarle, tu raqueta cae detrás de la espalda.",
+    note: "Es solo una observación.",
+    measure: FALL(0.21),
+  },
+  {
+    aspect: "jump",
+    label: "Impulso hacia arriba",
+    status: "inside",
+    status_label: "Parecido a los profesionales",
+    seen: "Al subir a pegarle te impulsas hacia arriba con las piernas.",
+    note: "Es solo una observación.",
+    measure: JUMP(0.85),
+  },
+  {
+    aspect: "arm_at_contact",
+    label: "Brazo al impacto",
+    status: "fine",
+    status_label: "Sin problema",
+    seen: "Le pegas a la pelota arriba, con el brazo estirado.",
+    measure: REACH(1.02),
+  },
+  {
+    aspect: "trunk",
+    label: "Cuerpo hacia la cancha",
+    status: "inside",
+    status_label: "Parecido a los profesionales",
+    seen: "Al pegarle, tu cuerpo va inclinado hacia la cancha.",
+    note: "Es solo una observación.",
+    measure: TRUNK(0.46),
+  },
+  {
+    aspect: "landing",
+    label: "Aterrizaje",
+    status: "fine",
+    status_label: "Sin problema",
+    seen: "Después de pegarle caes hacia adelante, dentro de la cancha.",
+  },
+]
+
+const status = (parts: Part[]) => Object.fromEntries(parts.map((p) => [p.aspect, p.status]))
+
+const UNCHECKED = ["los hombros", "la posición de trofeo", "dónde está la raqueta cuando la pelota llega arriba", "cómo terminas el golpe"]
 
 const toss = (drops: boolean): TossModel => ({
   drops_early: drops,
@@ -237,11 +343,10 @@ const dropResult = (tint: string): Result => ({
   cached: true,
   title: "A mejorar: brazo al impacto, aterrizaje y brazo que lanza",
   points,
-  others: others(false, 0.02),
+  parts: dropParts,
   unchecked: UNCHECKED,
   drill: points[0].drill,
   moments: moments(["arm_at_contact", "landing", "toss"], tint),
-  compare: compare(0.38, 0.02, 0.57),
   toss: toss(true),
   slow_url: "/api/slow/mock.mp4",
   record: {
@@ -250,6 +355,7 @@ const dropResult = (tint: string): Result => ({
     probability: 0.64,
     drill_id: "high_reach",
     points: ["arm_at_contact", "landing", "toss"],
+    parts: status(dropParts),
   },
 })
 
@@ -259,23 +365,7 @@ const proResult: Result = {
   cached: true,
   title: "No vemos un problema claro",
   points: [],
-  others: [
-    ...others(true, 0.21),
-    {
-      aspect: "arm_at_contact",
-      label: "Brazo al impacto",
-      status: "fine",
-      status_label: "Sin problema",
-      seen: "Le pegas a la pelota arriba, con el brazo estirado.",
-    },
-    {
-      aspect: "landing",
-      label: "Aterrizaje",
-      status: "fine",
-      status_label: "Sin problema",
-      seen: "Después de pegarle caes hacia adelante, dentro de la cancha.",
-    },
-  ],
+  parts: proParts,
   unchecked: UNCHECKED,
   drill: {
     name: "Repetir el mismo saque",
@@ -283,10 +373,16 @@ const proResult: Result = {
       "Haz 3 series de 10 saques al 70 % de velocidad buscando repetir siempre el mismo movimiento. Al terminar, graba otro saque de lado para revisarlo de nuevo.",
   },
   moments: moments([], "#e6f1f4"),
-  compare: compare(1.05, 0.21, 1.02),
   toss: toss(false),
   slow_url: "/api/slow/mock-pro.mp4",
-  record: { time: "10:05", category: "no_clear_problem", probability: 0.06, drill_id: "steady_serves", points: [] },
+  record: {
+    time: "10:05",
+    category: "no_clear_problem",
+    probability: 0.06,
+    drill_id: "steady_serves",
+    points: [],
+    parts: status(proParts),
+  },
 }
 
 const retakeResult: Result = {

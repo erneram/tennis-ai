@@ -71,8 +71,10 @@ export interface ImprovementPoint {
   drill: Drill
 }
 
-/** A part of the serve the app looked at that is not among the points. */
-export interface OtherPart {
+/** A part of the serve the app looked at, in the order of the motion: one of the points (`point`,
+ * its place among them from 1), fine, next to the professionals' or not seen; with its measure next
+ * to the professionals' (`measure`) when it has one. */
+export interface Part {
   aspect: string
   label: string
   status: "improve" | "fine" | "outside" | "inside" | "unseen"
@@ -80,6 +82,8 @@ export interface OtherPart {
   seen: string
   goal?: string
   note?: string
+  point?: number
+  measure?: Compared
 }
 
 export interface AttemptRecord {
@@ -88,6 +92,7 @@ export interface AttemptRecord {
   probability: number
   drill_id: string
   points: string[]
+  parts: Record<string, Part["status"]>
 }
 
 export interface Result {
@@ -97,11 +102,10 @@ export interface Result {
   seconds?: number
   cached?: boolean
   points?: ImprovementPoint[]
-  others?: OtherPart[]
+  parts?: Part[]
   unchecked?: string[]
   drill?: Drill
   moments?: Moment[]
-  compare?: Compared[]
   toss?: TossModel
   slow_url?: string
   record?: AttemptRecord

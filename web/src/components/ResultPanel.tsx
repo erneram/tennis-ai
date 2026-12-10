@@ -1,15 +1,6 @@
 import { TriangleAlertIcon } from "lucide-react"
 import type { ReactNode } from "react"
-import type {
-  Compared,
-  Config,
-  ImprovementPoint,
-  Occlusion,
-  OtherPart,
-  Result,
-  Summary,
-  TossModel,
-} from "@/api"
+import type { Compared, Config, ImprovementPoint, Occlusion, Part, Result, Summary, TossModel } from "@/api"
 import { PLACE } from "@/api"
 import type { Run } from "@/App"
 import { Tips } from "@/components/InputPanel"
@@ -60,7 +51,7 @@ function Idle() {
   const steps = [
     "Elige un video de la demo o sube el tuyo, grabado de lado.",
     `Pulsa Analizar saque: tarda unos 10 s, todo en ${PLACE}.`,
-    "Mira hasta 3 puntos a mejorar, cada uno con su ejercicio y con qué tan seguro es.",
+    "Mira tu saque fase por fase: hasta 3 puntos a mejorar con su ejercicio, y cada parte frente a los profesionales.",
   ]
   return (
     <EmptyState title="Cómo funciona" className="animate-enter py-12">
@@ -98,7 +89,7 @@ function Retake({ result, tips }: { result: Result; tips: string[] }) {
 function Feedback({ attempt, previous }: { attempt: Attempt; previous?: Attempt }) {
   const r = attempt.result
   const points = r.points ?? []
-  const others = r.others ?? []
+  const parts = r.parts ?? []
   const poster = r.moments?.find((m) => m.evidence) ?? r.moments?.find((m) => m.id === "contact")
 
   return (
@@ -117,22 +108,20 @@ function Feedback({ attempt, previous }: { attempt: Attempt; previous?: Attempt 
           </p>
           <h2 className="font-bold text-3xl leading-tight sm:text-4xl">{r.title}</h2>
           <p className="max-w-[68ch] text-lg text-muted-foreground">
-            Revisamos {points.length + others.length} partes de tu saque
+            Revisamos {parts.length} partes de tu saque
             {points.length
               ? `: ${points.length} ${points.length > 1 ? "tienen" : "tiene"} algo que mejorar.`
               : " y no vimos nada claro que mejorar."}
           </p>
         </header>
 
-        {points.length ? (
-          <Points points={points} />
-        ) : r.drill ? (
+        {!points.length && r.drill ? (
           <DataCard subtitle="Ejercicio" title={r.drill.name}>
             <p className="text-lg leading-normal">{r.drill.instructions}</p>
           </DataCard>
         ) : null}
 
-        {others.length ? <Others others={others} unchecked={r.unchecked ?? []} /> : null}
+        {parts.length ? <Phases parts={parts} points={points} toss={r.toss} unchecked={r.unchecked ?? []} /> : null}
 
         <section aria-labelledby="moments-title" className="flex flex-col gap-3">
           <SectionTitle id="moments-title">Momentos clave</SectionTitle>
@@ -155,73 +144,91 @@ function Feedback({ attempt, previous }: { attempt: Attempt; previous?: Attempt 
           </section>
         ) : null}
 
-        {r.compare?.length ? <Professionals measures={r.compare} /> : null}
-        {r.toss ? <TossDetails model={r.toss} /> : null}
         {previous ? <Comparison previous={previous} current={attempt} /> : null}
       </div>
     </HUDFrame>
   )
 }
 
-/** Up to 3 points to improve, the one that was right most often first, each with its drill. */
-function Points({ points }: { points: ImprovementPoint[] }) {
+/** Every part of the serve the app looked at, in the order of the motion. A point to improve (1 to
+ * 3, the one right most often on validation first) has its drill, a badge of how far to trust it
+ * and its numbers; a part measured next to the professionals' has its bar; the tossing arm has how
+ * its model decided. */
+function Phases({
+  parts,
+  points,
+  toss,
+  unchecked,
+}: {
+  parts: Part[]
+  points: ImprovementPoint[]
+  toss?: TossModel
+  unchecked: string[]
+}) {
   return (
-    <section aria-labelledby="points-title" className="flex flex-col gap-3">
-      <SectionTitle id="points-title">Puntos a mejorar</SectionTitle>
+    <section aria-labelledby="parts-title" className="flex flex-col gap-3">
+      <SectionTitle id="parts-title">Tu saque, fase por fase</SectionTitle>
       <ol className="flex flex-col gap-4">
-        {points.map((p, i) => (
-          <li key={p.aspect} className="flex flex-col gap-3 rounded border border-primary/30 bg-background p-5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="font-display font-bold text-2xl text-ink leading-none">{i + 1}</span>
-              <h4 className="font-bold text-2xl leading-tight">{p.label}</h4>
-              <Badge variant={CONFIDENCE[p.sure]} size="md" dot>
-                {p.sure_label}
-              </Badge>
-            </div>
-            <div className="flex max-w-[68ch] flex-col gap-1 text-lg leading-normal">
-              <p>{p.seen}</p>
-              <p className="text-muted-foreground">{p.goal}</p>
-            </div>
-            <div className="rounded-sm border border-primary/20 bg-muted/40 p-4">
-              <p className="label-hud text-muted-foreground">Ejercicio · {p.drill.name}</p>
-              <p className="mt-1 text-lg leading-normal">{p.drill.instructions}</p>
-            </div>
-            <p className="max-w-[68ch] text-muted-foreground text-sm">{p.trust}</p>
-            <details className="max-w-[68ch] text-muted-foreground text-sm">
-              <summary className="w-fit cursor-pointer">Detalle técnico</summary>
-              <p className="mt-1">{p.detail}</p>
-            </details>
-          </li>
-        ))}
+        {parts.map((part) => {
+          const point = part.point ? points[part.point - 1] : undefined
+          return (
+            <li
+              key={part.aspect}
+              className={cn(
+                "flex flex-col gap-3 rounded border bg-background p-5",
+                point ? "border-primary/70" : "border-primary/30",
+              )}
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                {point ? (
+                  <span className="font-display font-bold text-2xl text-ink leading-none">
+                    <span className="sr-only">Punto </span>
+                    {part.point}
+                  </span>
+                ) : null}
+                <h4 className="font-bold text-2xl leading-tight">{part.label}</h4>
+                <Badge variant={STATUS[part.status]} size="sm">
+                  {part.status_label}
+                </Badge>
+                {point ? (
+                  <Badge variant={CONFIDENCE[point.sure]} size="md" dot>
+                    {point.sure_label}
+                  </Badge>
+                ) : null}
+              </div>
+              <div className="flex max-w-[68ch] flex-col gap-1 text-lg leading-normal">
+                <p>{part.seen}</p>
+                {part.goal ? <p className="text-muted-foreground">{part.goal}</p> : null}
+              </div>
+              {point ? (
+                <div className="rounded-sm border border-primary/20 bg-muted/40 p-4">
+                  <p className="label-hud text-muted-foreground">Ejercicio · {point.drill.name}</p>
+                  <p className="mt-1 text-lg leading-normal">{point.drill.instructions}</p>
+                </div>
+              ) : null}
+              {part.measure ? <Measure measure={part.measure} /> : null}
+              {point ? <p className="max-w-[68ch] text-muted-foreground text-sm">{point.trust}</p> : null}
+              {part.note ? <p className="max-w-[68ch] text-muted-foreground text-sm">{part.note}</p> : null}
+              {point ? (
+                <details className="max-w-[68ch] text-muted-foreground text-sm">
+                  <summary className="w-fit cursor-pointer">Detalle técnico</summary>
+                  <p className="mt-1">{point.detail}</p>
+                </details>
+              ) : null}
+              {part.aspect === "toss" && toss ? <TossDetails model={toss} /> : null}
+            </li>
+          )
+        })}
       </ol>
       <p className="max-w-[68ch] text-muted-foreground">
-        Van del punto más probable al menos. La etiqueta de cada uno («Muy probable», «Probable» o «En duda») dice
-        cuánto confiar en él: la sacamos de probar la app con videos que también revisó una persona.
+        Los números 1 a 3 son los puntos a mejorar, del más probable al menos. Su etiqueta («Muy probable», «Probable»
+        o «En duda») dice cuánto confiar en él: la sacamos de probar la app con videos que también revisó una persona.
       </p>
-    </section>
-  )
-}
-
-/** The parts the app looked at that are not points: fine, next to the professionals', not seen. */
-function Others({ others, unchecked }: { others: OtherPart[]; unchecked: string[] }) {
-  return (
-    <section aria-labelledby="others-title" className="flex flex-col gap-3">
-      <SectionTitle id="others-title">Lo demás que revisamos</SectionTitle>
-      <ul className="grid gap-4 @2xl:grid-cols-2">
-        {others.map((o) => (
-          <li key={o.aspect} className="rounded border border-primary/30 bg-background p-4">
-            <p className="flex flex-wrap items-center gap-2 font-bold text-lg">
-              {o.label}
-              <Badge variant={STATUS[o.status]} size="sm">
-                {o.status_label}
-              </Badge>
-            </p>
-            <p className="mt-1 text-lg">{o.seen}</p>
-            {o.goal ? <p className="mt-1 text-muted-foreground">{o.goal}</p> : null}
-            {o.note ? <p className="mt-1 text-muted-foreground text-sm">{o.note}</p> : null}
-          </li>
-        ))}
-      </ul>
+      <p className="max-w-[68ch] text-muted-foreground text-sm">
+        En cada barra, la raya de color es tu saque: más a la derecha es mejor. La zona verde es donde están 9 de cada
+        10 saques de jugadores profesionales, que medimos en video igual que el tuyo, y la raya negra es su saque
+        típico. Sirve para ver tu avance entre sesiones; no es un diagnóstico.
+      </p>
       {unchecked.length ? (
         <p className="max-w-[68ch] text-muted-foreground text-sm">
           Todavía no revisamos {list(unchecked, "ni")}: la app aún no es confiable en eso.
@@ -231,32 +238,14 @@ function Others({ others, unchecked }: { others: OtherPart[]; unchecked: string[
   )
 }
 
-/** Pose measures that separate amateurs from professionals, each on a line with their range and
- * what it shows in plain words; the numbers are in the bar's tooltip. */
-function Professionals({ measures }: { measures: Compared[] }) {
+/** A measure next to the professionals': what it is, its bar and what it shows in plain words. */
+function Measure({ measure: m }: { measure: Compared }) {
   return (
-    <section aria-labelledby="pros-title" className="flex flex-col gap-3">
-      <SectionTitle id="pros-title">Frente a los profesionales</SectionTitle>
-      <ul className="grid gap-4 @3xl:grid-cols-3">
-        {measures.map((m) => (
-          <li key={m.aspect} className="flex flex-col gap-2 rounded border border-primary/30 bg-background p-4">
-            <p className="flex flex-wrap items-center gap-2 font-bold text-lg">
-              {m.label}
-              <Badge variant={m.in_range ? "success" : "outline"} size="sm">
-                {m.in_range ? "Parecido a los profesionales" : "Por debajo de los profesionales"}
-              </Badge>
-            </p>
-            <RangeMeter measure={m} />
-            <p className="text-muted-foreground">{m.caption}</p>
-          </li>
-        ))}
-      </ul>
-      <p className="max-w-[68ch] text-muted-foreground text-sm">
-        La raya de color es tu saque: más a la derecha es mejor. La zona verde es donde están 9 de cada 10 saques de
-        jugadores profesionales, que medimos en video igual que el tuyo, y la raya negra es su saque típico. Sirve
-        para ver tu avance entre sesiones; no es un diagnóstico.
-      </p>
-    </section>
+    <div className="flex w-full max-w-xl flex-col gap-1.5">
+      <p className="label-hud text-muted-foreground">{m.label} · frente a los profesionales</p>
+      <RangeMeter measure={m} />
+      <p className="text-muted-foreground text-sm">{m.caption}</p>
+    </div>
   )
 }
 

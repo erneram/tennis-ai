@@ -5,7 +5,8 @@ from core import history
 
 def test_sessions_accumulate_per_player(tmp_path, monkeypatch):
     monkeypatch.setattr(history, "HISTORY_DIR", tmp_path)
-    first = history.attempt("toss_arm_drops_early", 0.6412, "toss_hold", ["toss", "landing"])
+    first = history.attempt("toss_arm_drops_early", 0.6412, "toss_hold", ["toss", "landing"],
+                            {"toss": "improve", "trunk": "outside"})  # fmt: skip
     assert first["probability"] == 0.641 and first["points"] == ["toss", "landing"]
     history.save_session("p01", [first])
     sessions = history.save_session("p01", [first, first])
