@@ -57,7 +57,7 @@ export function ProgressBar({
           {label ? (
             <span
               className={cn(
-                "font-mono text-muted-foreground uppercase tracking-[0.12em]",
+                "text-muted-foreground",
                 sizeC.text
               )}
             >

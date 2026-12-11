@@ -8,8 +8,7 @@ import { MomentTiles } from "@/components/MomentTiles"
 import { ProgressPanel } from "@/components/ProgressPanel"
 import { AlertBanner } from "@/components/thegridcn/alert"
 import { Badge } from "@/components/thegridcn/badge"
-import { DataCard } from "@/components/thegridcn/data-card"
-import { HUDFrame } from "@/components/thegridcn/hud-frame"
+import { Panel } from "@/components/panel"
 import { cn } from "@/lib/utils"
 
 export interface Attempt {
@@ -54,18 +53,18 @@ function Idle() {
     "Mira tu saque fase por fase: hasta 3 puntos a mejorar con su ejercicio, y cada parte frente a los profesionales.",
   ]
   return (
-    <HUDFrame label="Cómo funciona" className="animate-enter">
+    <Panel label="Cómo funciona" className="animate-enter">
       <ol className="grid gap-6 @2xl:grid-cols-3">
         {steps.map((s, i) => (
           <li key={s} className="flex gap-4 @2xl:flex-col @2xl:gap-3">
-            <span className="w-14 shrink-0 font-display font-bold text-3xl text-ink leading-none [text-shadow:var(--glow)]">
-              {String(i + 1).padStart(2, "0")}
+            <span className="w-6 shrink-0 font-mono text-lg text-muted-foreground leading-snug">
+              {i + 1}
             </span>
             <span className="text-lg leading-snug">{s}</span>
           </li>
         ))}
       </ol>
-    </HUDFrame>
+    </Panel>
   )
 }
 
@@ -81,9 +80,9 @@ function Retake({ result, tips }: { result: Result; tips: string[] }) {
       >
         {result.message}
       </AlertBanner>
-      <HUDFrame label="Cómo grabar el saque">
+      <Panel label="Cómo grabar el saque">
         <Tips tips={tips} />
-      </HUDFrame>
+      </Panel>
     </div>
   )
 }
@@ -95,20 +94,15 @@ function Feedback({ attempt, previous }: { attempt: Attempt; previous?: Attempt 
   const poster = r.moments?.find((m) => m.evidence) ?? r.moments?.find((m) => m.id === "contact")
 
   return (
-    <HUDFrame label="Resultado" className="animate-enter">
+    <Panel label="Resultado" className="animate-enter">
       <div className="flex flex-col gap-8">
         <header className="flex flex-col gap-2">
-          <p className="label-hud font-mono text-muted-foreground">
+          <p className="eyebrow text-muted-foreground">
             Intento {attempt.n}
-            {r.seconds != null ? (
-              <>
-                {" "}
-                · <span className="normal-case">{Math.round(r.seconds)} s</span>
-              </>
-            ) : null}
+            {r.seconds != null ? ` · ${Math.round(r.seconds)} s` : null}
             {r.cached ? " · Respuesta guardada" : null}
           </p>
-          <h2 className="font-bold text-3xl leading-tight tracking-tight sm:text-4xl">{r.title}</h2>
+          <h2 className="font-semibold text-3xl leading-tight tracking-tight sm:text-4xl">{r.title}</h2>
           <p className="max-w-[68ch] text-lg text-muted-foreground">
             Revisamos {parts.length} partes de tu saque
             {points.length
@@ -118,9 +112,10 @@ function Feedback({ attempt, previous }: { attempt: Attempt; previous?: Attempt 
         </header>
 
         {!points.length && r.drill ? (
-          <DataCard subtitle="Ejercicio" title={r.drill.name}>
-            <p className="text-lg leading-normal">{r.drill.instructions}</p>
-          </DataCard>
+          <div className="max-w-[68ch] rounded-lg bg-muted/60 p-4">
+            <p className="eyebrow text-muted-foreground">Ejercicio · {r.drill.name}</p>
+            <p className="mt-1.5 text-lg leading-normal">{r.drill.instructions}</p>
+          </div>
         ) : null}
 
         {parts.length ? <Phases parts={parts} points={points} toss={r.toss} unchecked={r.unchecked ?? []} /> : null}
@@ -148,7 +143,7 @@ function Feedback({ attempt, previous }: { attempt: Attempt; previous?: Attempt 
 
         {previous ? <Comparison previous={previous} current={attempt} /> : null}
       </div>
-    </HUDFrame>
+    </Panel>
   )
 }
 
@@ -178,14 +173,14 @@ function Phases({
               {i < parts.length - 1 ? (
                 <span
                   aria-hidden="true"
-                  className="absolute top-10 bottom-2 left-4 w-px -translate-x-1/2 bg-linear-to-b from-primary/40 to-border"
+                  className="absolute top-10 bottom-2 left-4 w-px -translate-x-1/2 bg-border"
                 />
               ) : null}
               <span
                 className={cn(
                   "relative mt-0.5 flex size-8 items-center justify-center rounded-full border",
                   point
-                    ? "border-primary bg-primary font-bold font-mono text-primary-foreground shadow-[var(--glow)]"
+                    ? "border-primary bg-primary font-semibold font-mono text-primary-foreground"
                     : "border-border bg-card",
                 )}
               >
@@ -200,7 +195,7 @@ function Phases({
               </span>
               <div className="flex min-w-0 flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <h4 className="font-bold text-xl leading-tight">{part.label}</h4>
+                  <h4 className="font-semibold text-xl leading-tight">{part.label}</h4>
                   <Badge variant={STATUS[part.status]} size="sm">
                     {part.status_label}
                   </Badge>
@@ -215,8 +210,8 @@ function Phases({
                   {part.goal ? <p className="text-muted-foreground">{part.goal}</p> : null}
                 </div>
                 {point ? (
-                  <div className="max-w-[68ch] rounded-lg border border-primary/25 bg-primary/[0.06] p-4">
-                    <p className="label-hud text-ink">Ejercicio · {point.drill.name}</p>
+                  <div className="max-w-[68ch] rounded-lg bg-muted/60 p-4">
+                    <p className="eyebrow text-muted-foreground">Ejercicio · {point.drill.name}</p>
                     <p className="mt-1.5 text-lg leading-normal">{point.drill.instructions}</p>
                   </div>
                 ) : null}
@@ -265,7 +260,7 @@ function Phases({
 function Measure({ measure: m }: { measure: Compared }) {
   return (
     <div className="flex w-full max-w-xl flex-col gap-1.5">
-      <p className="label-hud text-muted-foreground">{m.label} · frente a los profesionales</p>
+      <p className="eyebrow text-muted-foreground">{m.label} · frente a los profesionales</p>
       <RangeMeter measure={m} />
       <p className="text-muted-foreground text-sm">{m.caption}</p>
     </div>
@@ -290,7 +285,7 @@ function RangeMeter({ measure: m }: { measure: Compared }) {
       <span
         className={cn(
           "absolute -inset-y-1 w-1 -translate-x-1/2 rounded-full",
-          m.in_range ? "bg-success shadow-[0_0_8px_var(--success)]" : "bg-destructive shadow-[0_0_8px_var(--destructive)]",
+          m.in_range ? "bg-success" : "bg-destructive",
         )}
         style={{ left: at(m.value) }}
       />
@@ -307,7 +302,7 @@ function RangeMeter({ measure: m }: { measure: Compared }) {
 function TossDetails({ model }: { model: TossModel }) {
   return (
     <details className="group rounded-lg border border-border bg-background/40">
-      <summary className="press label-hud flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-ink [&::-webkit-details-marker]:hidden">
+      <summary className="press eyebrow flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-foreground [&::-webkit-details-marker]:hidden">
         Cómo decide el modelo del brazo que lanza
         <span aria-hidden="true" className="transition-transform duration-200 group-open:rotate-180">
           ▾
@@ -452,7 +447,7 @@ function Comparison({ previous, current }: { previous: Attempt; current: Attempt
               alt={`${caption}: el impacto`}
               className="aspect-square w-full rounded-lg border border-border bg-muted object-contain"
             />
-            <figcaption className="label-hud text-muted-foreground">{caption}</figcaption>
+            <figcaption className="eyebrow text-muted-foreground">{caption}</figcaption>
           </figure>
         ))}
       </div>
@@ -462,28 +457,28 @@ function Comparison({ previous, current }: { previous: Attempt; current: Attempt
 
 function SummaryPanel({ summary }: { summary: Summary }) {
   return (
-    <HUDFrame label="Resumen de la sesión" className="animate-enter">
+    <Panel label="Resumen de la sesión" className="animate-enter">
       <div className="flex flex-col gap-4">
         <p className="max-w-[68ch] text-xl leading-normal">{summary.text}</p>
         <dl className="grid gap-4 @2xl:grid-cols-2">
           <div>
-            <dt className="label-hud text-muted-foreground">Ejercicio para la próxima sesión</dt>
-            <dd className="mt-1 font-bold text-lg">{summary.focus_label}</dd>
+            <dt className="eyebrow text-muted-foreground">Ejercicio para la próxima sesión</dt>
+            <dd className="mt-1 font-semibold text-lg">{summary.focus_label}</dd>
           </div>
           <div>
-            <dt className="label-hud text-muted-foreground">Cómo hacerlo</dt>
+            <dt className="eyebrow text-muted-foreground">Cómo hacerlo</dt>
             <dd className="mt-1 text-lg">{summary.next_focus}</dd>
           </div>
         </dl>
         {summary.saved ? <p className="text-muted-foreground">✓ Guardado en {PLACE}.</p> : null}
       </div>
-    </HUDFrame>
+    </Panel>
   )
 }
 
 function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <h3 id={id} className="label-hud flex items-center gap-3 text-muted-foreground">
+    <h3 id={id} className="eyebrow flex items-center gap-3 text-muted-foreground">
       {children}
       <span aria-hidden="true" className="h-px flex-1 bg-border" />
     </h3>

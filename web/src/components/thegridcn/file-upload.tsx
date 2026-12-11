@@ -89,8 +89,8 @@ export function FileUpload({
           "group relative flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-6 py-7 text-center transition-[background-color,border-color,box-shadow] duration-200",
           disabled && "cursor-not-allowed opacity-40",
           dragging
-            ? "border-ink bg-primary/10 shadow-[var(--glow)]"
-            : "border-primary/40 bg-background/40 hover:border-ink hover:bg-primary/5"
+            ? "border-ink bg-primary/10"
+            : "border-border bg-background/40 hover:border-ink"
         )}
       >
         {/* Upload icon */}
@@ -119,7 +119,7 @@ export function FileUpload({
 
         <span
           className={cn(
-            "font-bold text-lg leading-tight",
+            "font-semibold text-lg leading-tight",
             dragging ? "text-ink" : "text-foreground"
           )}
         >

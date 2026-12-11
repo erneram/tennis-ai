@@ -131,25 +131,24 @@ export default function App() {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-40 border-border/70 border-b bg-background/70 backdrop-blur-xl">
+      <header className="glass sticky top-0 z-40 border-b">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
           <div className="flex min-w-0 items-baseline gap-4">
-            <h1 className="shrink-0 font-display font-bold text-xl tracking-[0.12em] sm:text-2xl">
-              SERVE <span className="text-ink [text-shadow:var(--glow)]">LAB</span>
+            <h1 className="shrink-0 font-semibold text-lg tracking-tight">
+              Serve <span className="text-ink">Lab</span>
             </h1>
             <p className="hidden truncate text-muted-foreground md:block">
               Análisis de saque con MediaPipe y redes entrenadas por el equipo
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-3 font-mono text-muted-foreground text-xs uppercase tracking-[0.12em]">
-            <span className="flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1.5">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-success shadow-[0_0_8px_var(--success)]" />
+          <div className="flex shrink-0 items-center gap-3 text-muted-foreground text-sm">
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
               {LOCAL ? "Local · sin internet" : "En línea"}
             </span>
             <span className="hidden lg:inline">{config ? `${config.model} · ${config.version}` : "Cargando modelo…"}</span>
           </div>
         </div>
-        <span aria-hidden="true" className="light-line absolute inset-x-0 -bottom-px h-px opacity-40" />
       </header>
 
       <main className="mx-auto grid max-w-[1440px] gap-6 px-4 pt-6 pb-10 sm:px-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:px-10 lg:pt-8">

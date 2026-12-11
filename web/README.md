@@ -1,8 +1,9 @@
 # Serve Lab web
 
 Vite + React + TypeScript frontend for Serve Lab. Tailwind CSS v4, shadcn/ui and components from
-[The Gridcn](https://thegridcn.com) registry (copied into `src/components/thegridcn` and adapted to a
-dark Tron theme: cyan light lines on panels of dark glass). Fonts are bundled, so the built app works fully offline.
+[The Gridcn](https://thegridcn.com) registry (copied into `src/components/thegridcn` and restyled
+as a quiet dark theme: grey cards, one soft cyan accent). Text uses the system font and numbers the bundled Geist
+Mono, so the built app works fully offline.
 
 ## Build
 

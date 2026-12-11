@@ -35,7 +35,7 @@ export function ConsentDialog({ file, onAccept, onDecline }: Props) {
     >
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 sm:max-w-xl">
         <DialogHeader className="pr-10 text-left">
-          <DialogTitle className="font-bold text-xl">Antes de subir tu video</DialogTitle>
+          <DialogTitle className="font-semibold text-xl">Antes de subir tu video</DialogTitle>
           <DialogDescription className="text-base">
             Vas a subir <span className="break-all font-mono text-sm text-foreground">{file?.name}</span>. Léelo y
             acéptalo para seguir; los videos de la demo no lo necesitan.
@@ -44,11 +44,11 @@ export function ConsentDialog({ file, onAccept, onDecline }: Props) {
 
         <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 text-base">
           <section>
-            <h3 className="label-hud text-ink">Qué subes</h3>
+            <h3 className="eyebrow text-foreground">Qué subes</h3>
             <p className="mt-1">Un video de un saque. En él aparece una persona: tú o alguien a quien grabaste.</p>
           </section>
           <section>
-            <h3 className="label-hud text-ink">Para qué lo usamos</h3>
+            <h3 className="eyebrow text-foreground">Para qué lo usamos</h3>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               <li>Para analizar el saque y darte la respuesta.</li>
               <li>
@@ -58,7 +58,7 @@ export function ConsentDialog({ file, onAccept, onDecline }: Props) {
             </ul>
           </section>
           <section>
-            <h3 className="label-hud text-ink">Lo que nunca haremos</h3>
+            <h3 className="eyebrow text-foreground">Lo que nunca haremos</h3>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               <li>Publicar el video o partes de él, ni mostrarlo en presentaciones o informes sin pedirte otro permiso.</li>
               <li>Venderlo o pasárselo a otras personas o empresas.</li>
@@ -66,7 +66,7 @@ export function ConsentDialog({ file, onAccept, onDecline }: Props) {
             </ul>
           </section>
           <section>
-            <h3 className="label-hud text-ink">Quién lo ve y cómo retirarlo</h3>
+            <h3 className="eyebrow text-foreground">Quién lo ve y cómo retirarlo</h3>
             <p className="mt-1">
               Solo el equipo del proyecto. Si cambias de opinión, escribe a{" "}
               <a className="break-all text-ink underline underline-offset-4" href={`mailto:${CONTACT}`}>
@@ -77,7 +77,7 @@ export function ConsentDialog({ file, onAccept, onDecline }: Props) {
           </section>
         </div>
 
-        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-primary/40 bg-card p-3">
+        <label className="flex cursor-pointer items-start gap-3 rounded-md border bg-card p-3">
           <input
             type="checkbox"
             checked={read}

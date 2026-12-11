@@ -1,11 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* Fonts are bundled (offline): Rajdhani for UI, Orbitron for the wordmark, Geist Mono for data. */
-@import "@fontsource/rajdhani/latin-500.css";
-@import "@fontsource/rajdhani/latin-600.css";
-@import "@fontsource/rajdhani/latin-700.css";
-@import "@fontsource/orbitron/latin-700.css";
+/* The system font for text (SF on Apple devices), bundled Geist Mono for numbers: works offline. */
 @import "@fontsource-variable/geist-mono/wght.css";
 
 /* Hover only where a real pointer can hover. */
@@ -18,8 +14,7 @@
 }
 
 @theme inline {
-  --font-sans: "Rajdhani", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Orbitron", "Rajdhani", sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
   --color-background: var(--background);
@@ -54,36 +49,35 @@
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Tron at night: cyan light lines on a deep navy, panels of dark glass. WCAG contrast on the card:
-   foreground 15.9:1, muted-foreground 8.4:1, ink 11.8:1, destructive 6.6:1, success 10.2:1,
-   warning 11.2:1; primary-foreground on primary 11.7:1. */
+/* Dark and quiet: near-neutral greys with one soft cyan accent. WCAG contrast on the card:
+   foreground 16.1:1, muted-foreground 7.9:1, ink 10.7:1, destructive 6.3:1, success 9.5:1,
+   warning 10.6:1 (on muted, the lowest is destructive at 5.6:1); primary-foreground on primary 10.4:1. */
 :root {
   color-scheme: dark;
-  --background: oklch(0.16 0.025 235);
-  --foreground: oklch(0.96 0.01 210);
-  --card: oklch(0.205 0.03 232);
+  --background: oklch(0.165 0.008 250);
+  --foreground: oklch(0.96 0.004 250);
+  --card: oklch(0.2 0.01 250);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.22 0.03 232);
+  --popover: oklch(0.22 0.01 250);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.82 0.15 200);
-  --primary-foreground: oklch(0.17 0.03 235);
-  --ink: oklch(0.85 0.13 200); /* cyan for text, labels, links, focus */
-  --secondary: oklch(0.25 0.03 230);
+  --primary: oklch(0.8 0.1 210);
+  --primary-foreground: oklch(0.18 0.02 240);
+  --ink: oklch(0.82 0.09 210); /* the accent for text: links, focus */
+  --secondary: oklch(0.25 0.01 250);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.25 0.03 230);
-  --muted-foreground: oklch(0.76 0.03 225);
-  --accent: oklch(0.28 0.05 215);
+  --muted: oklch(0.25 0.01 250);
+  --muted-foreground: oklch(0.74 0.01 250);
+  --accent: oklch(0.26 0.015 240);
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.72 0.18 25);
-  --success: oklch(0.8 0.16 155);
-  --warning: oklch(0.85 0.14 80);
+  --destructive: oklch(0.7 0.15 25);
+  --success: oklch(0.78 0.12 160);
+  --warning: oklch(0.83 0.11 80);
   --warning-foreground: oklch(0.22 0.05 70);
   --warning-ink: var(--warning);
-  --border: oklch(0.34 0.04 222);
-  --input: oklch(0.42 0.05 215);
+  --border: oklch(0.3 0.01 250);
+  --input: oklch(0.38 0.012 250);
   --ring: var(--ink);
   --radius: 0.625rem;
-  --glow: 0 0 12px color-mix(in oklch, var(--primary) 55%, transparent);
 }
 
 @layer base {
@@ -97,55 +91,28 @@
   body {
     @apply bg-background font-sans text-foreground antialiased;
     font-size: 1.0625rem;
-    font-weight: 500;
     line-height: 1.5;
-    /* A cyan horizon at the top; the 40px grid fades out below it. */
-    background-image:
-      radial-gradient(120% 60% at 50% -10%, color-mix(in oklch, var(--primary) 14%, transparent), transparent 70%),
-      linear-gradient(color-mix(in oklch, var(--primary) 6%, transparent) 1px, transparent 1px),
-      linear-gradient(90deg, color-mix(in oklch, var(--primary) 6%, transparent) 1px, transparent 1px);
-    background-size: 100% 100%, 40px 40px, 40px 40px;
-    background-attachment: fixed;
-  }
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(to bottom, transparent, var(--background) 70%);
-    pointer-events: none;
   }
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
   video {
-    background: oklch(0.1 0.01 235);
+    background: oklch(0.1 0.005 250);
   }
 }
 
-/* A panel of dark glass: translucent over the grid, a hairline, a cyan light along the top. */
+/* The bar on top: content scrolls under it, blurred. */
 @utility glass {
-  background: color-mix(in oklch, var(--card) 78%, transparent);
-  backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  box-shadow: 0 1px 0 0 color-mix(in oklch, white 6%, transparent) inset, 0 20px 40px -24px oklch(0 0 0 / 0.6);
+  background: color-mix(in oklch, var(--background) 80%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
 }
 
-/* A Tron light line: bright in the middle, fading at both ends. */
-@utility light-line {
-  background: linear-gradient(90deg, transparent, var(--primary) 30%, var(--primary) 70%, transparent);
-  box-shadow: var(--glow);
-}
-
-/* Uppercase tracked micro-label (HUD voice). 12px minimum. */
-@utility label-hud {
+/* Small label above a value or a block. 13px minimum. */
+@utility eyebrow {
   font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  line-height: 1.2;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 /* Press feedback for every button. */
@@ -181,7 +148,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .glass {
-    background: var(--card);
+    background: var(--background);
     backdrop-filter: none;
   }
 }
@@ -193,7 +160,6 @@
   .press:active:not(:disabled) {
     transform: none;
   }
-  .animate-ping,
   .animate-pulse,
   .motion-loop {
     animation: none !important;
@@ -204,7 +170,7 @@
   }
 }
 
-/* Stepper connector pulse (moved here from Gridcn's styled-jsx block). */
+/* Stepper connector pulse while a step runs. */
 @keyframes stepperPulse {
   0%,
   100% {

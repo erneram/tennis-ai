@@ -26,8 +26,8 @@ export function Chip({
       base: "border-destructive/30 bg-card text-foreground hover:border-destructive",
     },
     default: {
-      active: "border-ink bg-primary/15 text-foreground shadow-[var(--glow)]",
-      base: "border-border bg-card/60 text-foreground hover:border-ink/60 hover:bg-primary/5",
+      active: "border-ink bg-primary/15 text-foreground",
+      base: "border-border bg-card/60 text-foreground hover:bg-muted",
     },
     success: {
       active: "border-success bg-success/10 text-success",
@@ -48,7 +48,7 @@ export function Chip({
       aria-pressed={selected}
       data-slot="tron-chip"
       className={cn(
-        "press inline-flex items-center gap-1.5 rounded-full border font-mono uppercase tracking-[0.08em]",
+        "press inline-flex items-center gap-1.5 rounded-full border",
         size === "sm" ? "min-h-9 px-3 text-xs" : "min-h-11 px-4 text-sm",
         disabled && "cursor-not-allowed opacity-40",
         selected ? v.active : v.base,

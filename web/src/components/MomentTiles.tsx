@@ -23,7 +23,7 @@ export function MomentTiles({ moments }: { moments: Moment[] }) {
                 className={cn(
                   "relative block aspect-square w-full overflow-hidden rounded-lg border bg-muted transition-[border-color,box-shadow] duration-200",
                   m.evidence
-                    ? "border-destructive shadow-[0_0_12px_color-mix(in_oklch,var(--destructive)_45%,transparent)]"
+                    ? "border-destructive"
                     : "border-border group-hover:border-ink/60",
                 )}
               >
@@ -34,7 +34,7 @@ export function MomentTiles({ moments }: { moments: Moment[] }) {
                   className="size-full object-contain transition-transform duration-200 ease-out group-hover:scale-[1.03]"
                 />
                 {m.evidence ? (
-                  <span className="absolute top-1.5 left-1.5 rounded-full bg-destructive px-2 py-0.5 font-mono text-background text-xs">
+                  <span className="absolute top-1.5 left-1.5 rounded-full bg-destructive px-2 py-0.5 font-semibold text-background text-xs">
                     ★ Aquí
                   </span>
                 ) : null}

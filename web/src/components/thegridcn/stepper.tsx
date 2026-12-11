@@ -62,11 +62,11 @@ export function Stepper({
                 {/* Step circle */}
                 <div
                   className={cn(
-                    "relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 font-bold font-mono text-sm transition-[background-color,border-color,color] duration-300",
+                    "relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 font-semibold font-mono text-sm transition-[background-color,border-color,color] duration-300",
                     isCompleted &&
                       "border-success bg-success/10 text-success",
                     isActive &&
-                      "border-ink bg-primary/25 text-foreground",
+                      "border-primary bg-primary/15 text-foreground",
                     !(isCompleted || isActive) &&
                       "border-foreground/25 text-muted-foreground"
                   )}
@@ -75,9 +75,6 @@ export function Stepper({
                     <span aria-hidden="true">&#10003;</span>
                   ) : (
                     <span>{i + 1}</span>
-                  )}
-                  {isActive && (
-                    <div className="absolute inset-0 animate-ping rounded-full border border-primary opacity-20" />
                   )}
                 </div>
 
@@ -120,7 +117,7 @@ export function Stepper({
               >
                 <div
                   className={cn(
-                    "font-bold text-xs uppercase tracking-[0.08em] leading-tight sm:text-sm",
+                    "font-semibold text-xs leading-tight sm:text-sm",
                     isActive && "text-ink"
                   )}
                 >

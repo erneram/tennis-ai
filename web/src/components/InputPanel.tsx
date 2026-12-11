@@ -5,7 +5,7 @@ import type { Config } from "@/api"
 import { ConsentDialog } from "@/components/ConsentDialog"
 import { Chip } from "@/components/thegridcn/chip"
 import { FileUpload } from "@/components/thegridcn/file-upload"
-import { HUDFrame } from "@/components/thegridcn/hud-frame"
+import { Panel } from "@/components/panel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -57,7 +57,7 @@ export function InputPanel(p: Props) {
 
   return (
     <aside className="flex flex-col gap-6 lg:self-start">
-      <HUDFrame label="Entrada">
+      <Panel label="Entrada">
         <div className="flex flex-col gap-5">
           <FileUpload
             accept=".mp4,.mov,video/mp4,video/quicktime"
@@ -79,14 +79,14 @@ export function InputPanel(p: Props) {
                 className="aspect-video w-full rounded-lg object-contain"
               />
               <figcaption className="mt-2 flex items-center gap-2 text-base">
-                <span className="label-hud text-muted-foreground">Elegido</span>
+                <span className="eyebrow text-muted-foreground">Elegido</span>
                 <span className="truncate font-mono text-sm">{name}</span>
               </figcaption>
             </figure>
           ) : null}
 
           <section aria-labelledby="demos" className="flex flex-col gap-3">
-            <h3 id="demos" className="label-hud text-muted-foreground">
+            <h3 id="demos" className="eyebrow text-muted-foreground">
               Videos de la demo
             </h3>
             <div className="grid grid-cols-2 gap-2">
@@ -100,10 +100,10 @@ export function InputPanel(p: Props) {
                     selected={selected}
                     disabled={p.running}
                     onClick={() => p.onChoose({ kind: "demo", demo: d })}
-                    className="min-h-14 justify-start gap-2 rounded-md px-3 py-1.5 text-left normal-case tracking-normal"
+                    className="min-h-14 justify-start gap-2 rounded-md px-3 py-1.5 text-left"
                   >
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                      <span className="label-hud text-muted-foreground">{kind}</span>
+                      <span className="eyebrow text-muted-foreground">{kind}</span>
                       <span className="truncate text-base">{id}</span>
                     </span>
                     {selected ? <CheckIcon aria-hidden="true" className="size-5 shrink-0 text-ink" /> : null}
@@ -113,7 +113,7 @@ export function InputPanel(p: Props) {
             </div>
           </section>
 
-          <Button size="lg" className="w-full shadow-[var(--glow)] disabled:shadow-none" disabled={!p.chosen || p.running} onClick={p.onAnalyze}>
+          <Button size="lg" className="w-full" disabled={!p.chosen || p.running} onClick={p.onAnalyze}>
             {p.running ? "Analizando…" : "Analizar saque"}
           </Button>
 
@@ -126,7 +126,7 @@ export function InputPanel(p: Props) {
             </AccordionItem>
           </Accordion>
         </div>
-      </HUDFrame>
+      </Panel>
       <ConsentDialog
         file={pending}
         onAccept={() => {
@@ -142,7 +142,7 @@ export function InputPanel(p: Props) {
 
 export function SessionPanel(p: SessionProps) {
   return (
-    <HUDFrame label="Sesión" className="self-start">
+    <Panel label="Sesión" className="self-start">
       <div className="flex flex-col gap-4">
         <p className="text-muted-foreground">
           {p.attempts === 0
@@ -150,7 +150,7 @@ export function SessionPanel(p: SessionProps) {
             : `${p.attempts} ${p.attempts === 1 ? "intento" : "intentos"} en esta sesión.`}
         </p>
         <label className="flex flex-col gap-1.5">
-          <span className="label-hud text-muted-foreground">ID de jugador (opcional)</span>
+          <span className="eyebrow text-muted-foreground">ID de jugador (opcional)</span>
           <Input
             value={p.player}
             onChange={(e) => p.onPlayer(e.target.value)}
@@ -167,7 +167,7 @@ export function SessionPanel(p: SessionProps) {
           </Button>
         </div>
       </div>
-    </HUDFrame>
+    </Panel>
   )
 }
 
@@ -176,7 +176,7 @@ export function Tips({ tips }: { tips: string[] }) {
     <ol className="flex flex-col gap-2.5">
       {tips.map((tip, i) => (
         <li key={tip} className="flex gap-3">
-          <span className="font-mono text-ink text-sm leading-[1.6rem]">{String(i + 1).padStart(2, "0")}</span>
+          <span className="font-mono text-muted-foreground text-sm leading-[1.6rem]">{String(i + 1).padStart(2, "0")}</span>
           <span>{tip}</span>
         </li>
       ))}

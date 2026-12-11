@@ -1,5 +1,5 @@
 import { PLACE, type Job } from "@/api"
-import { HUDFrame } from "@/components/thegridcn/hud-frame"
+import { Panel } from "@/components/panel"
 import { ProgressBar } from "@/components/thegridcn/progress-bar"
 import { Stepper } from "@/components/thegridcn/stepper"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -14,7 +14,7 @@ const STEPS = [
 export function ProgressPanel({ job }: { job: Job | null }) {
   const step = Math.max(0, (job?.step ?? 0) - 1)
   return (
-    <HUDFrame label="Analizando" className="animate-enter" aria-busy="true">
+    <Panel label="Analizando" className="animate-enter" aria-busy="true">
       <div className="flex flex-col gap-5 @container">
         <Stepper steps={STEPS} currentStep={step} />
         <ProgressBar value={(job?.progress ?? 0) * 100} label="Progreso" showValue />
@@ -35,6 +35,6 @@ export function ProgressPanel({ job }: { job: Job | null }) {
           </div>
         </div>
       </div>
-    </HUDFrame>
+    </Panel>
   )
 }
