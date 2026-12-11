@@ -38,7 +38,7 @@ from app import service
 from strokes.serve import baseline, dataset, model, pretrain, train
 
 # The rule, M1c, the pretrained one, M1c + data, the app's model (heights only), M1e + data, M1e + synthetic faults
-MODELS = ["b0", "m1c", "m2c", "m1d", "m1e", "m1f", "m1g", "m1h", "m1i", "m1j", "m1k", "m1l"]
+MODELS = ["b0", "m1c", "m2c", "m1d", "m1e", "m1f", "m1g", "m1h", "m1i", "m1j", "m1k", "m1l", "m1m"]
 SHARES = [0.0, 0.1, 0.2, 0.3, 0.4]  # of the arm points set unseen
 REPEATS = 20
 ARM_JOINTS = np.array(train.ARMS)
@@ -109,7 +109,7 @@ def new_players(data, loaded: dict, cuts: dict) -> list[dict]:
     videos = data["video"][chosen]
     positive = data["category"][chosen] == baseline.POSITIVE
     kept = train.arms(x, mask)[1].mean((1, 2)) >= service.MIN_SEEN
-    names = {"jc": "JC after feedback", "ea": "EA", "pro04": "pro04 (slowed down)"}
+    names = {"jc": "JC after feedback", "ea": "EA", "hl": "HL", "pro04": "pro04 (slowed down)"}
     rows = []
     for name in MODELS:
         said = predict(name, loaded, x, mask) >= cuts[name]
