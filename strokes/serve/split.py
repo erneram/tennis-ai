@@ -10,7 +10,9 @@ data/processed/split/<video>.json and <video>.jpg: each candidate 0.8 s before, 
 0.8 s after that moment, to check by eye before cutting. The check is needed: on an empty court
 MediaPipe can see a person in a bag, and a toss the player catches without swinging is a
 candidate too. The tracker starts again when the person it follows has not moved for STILL
-seconds, so it does not stay on such a bag while the player serves.
+seconds, so it does not stay on such a bag while the player serves. It looks twice (search): at
+the whole frame, then only around where the first look found the tosses, where the player is
+bigger to the pose model; on a wide shot the first look alone misses serves.
 
 cut: data/raw/<name>-sNN.mp4 for every candidate not in --drop, plus --add (seconds of serves the
 check found missing), from BEFORE seconds before the top of the toss to AFTER seconds after it:
@@ -50,14 +52,18 @@ MOMENTS = (-0.8, 0.0, 0.4, 0.8)  # seconds from the top of the toss shown in the
 JOINT = {name: pose.LANDMARKS.index(name) for name in pose.LANDMARKS}
 
 
-def follow(path: Path) -> tuple[float, np.ndarray, np.ndarray]:
-    """fps, the sampled frame numbers and (samples, 33, 2) landmarks in pixels (NaN: no one)."""
+def follow(path: Path, box: tuple[int, int, int, int] | None = None,
+           ) -> tuple[float, np.ndarray, np.ndarray]:  # fmt: skip
+    """fps, the sampled frame numbers and (samples, 33, 2) landmarks in pixels of the whole frame
+    (NaN: no one), seen in the whole frame or only inside box (x0, y0, x1, y1)."""
     info = video.probe(path)
     step = max(1, round(info.fps / RATE))
     still = round(STILL * RATE)
+    x0, y0, x1, y1 = box or (0, 0, None, None)
     frames, points, landmarker, followed = [], [], pose.load("full"), 0
     try:
         for i, frame in video.iter_frames(path, step):
+            frame = frame[y0:y1, x0:x1]
             if followed >= still:
                 hips = np.array(points[-still:])[:, [JOINT["left_hip"], JOINT["right_hip"]]]
                 if not np.isnan(hips).any() and hips.std(0).max() < 2:
@@ -70,7 +76,7 @@ def follow(path: Path) -> tuple[float, np.ndarray, np.ndarray]:
             ).pose_landmarks
             height, width = frame.shape[:2]
             frames.append(i)
-            points.append([(p.x * width, p.y * height) for p in found[0]] if found
+            points.append([(p.x * width + x0, p.y * height + y0) for p in found[0]] if found
                           else np.full((len(pose.LANDMARKS), 2), np.nan))  # fmt: skip
     finally:
         landmarker.close()
@@ -107,6 +113,40 @@ def candidates(times: np.ndarray, frames: np.ndarray, points: np.ndarray) -> lis
     return found
 
 
+def serving_area(frames: np.ndarray, points: np.ndarray, found: list[dict],
+                 size: tuple[int, int]) -> tuple[int, int, int, int] | None:  # fmt: skip
+    """Where the player serves, for search's second look: the square around the player at the top
+    of the tosses found, from the 25th to the 75th percentile of their edges (a toss by someone
+    else on court moves it less), grown on each side by pose.MARGIN of their median height, within
+    the frame (width, height). None when no toss was found or the square is the whole frame."""
+    if not found:
+        return None
+    at = [points[np.searchsorted(frames, c["frame"])] for c in found]
+    edges = np.array([np.r_[np.nanmin(p, 0), np.nanmax(p, 0)] for p in at])  # x0, y0, x1, y1
+    x0, y0 = np.percentile(edges[:, :2], 25, axis=0)
+    x1, y1 = np.percentile(edges[:, 2:], 75, axis=0)
+    side = max(x1 - x0, y1 - y0) + 2 * pose.MARGIN * np.median(edges[:, 3] - edges[:, 1])
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    box = (int(max(0, cx - side / 2)), int(max(0, cy - side / 2)),
+           int(min(size[0], cx + side / 2)), int(min(size[1], cy + side / 2)))  # fmt: skip
+    return None if box == (0, 0, *size) else box
+
+
+def search(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict], tuple | None]:
+    """Frame times, sampled frames, landmarks, candidates and the serving area of a session. The
+    pose model needs a person big in the image, so on a wide shot it misses serves (5 of the 12 of
+    IMG_2254 in the whole frame). It looks once at the whole frame and again inside serving_area;
+    in each sample the second look wins where it sees someone."""
+    times, size = video.frame_times(path), next(video.iter_frames(path))[1].shape[1::-1]
+    _, frames, points = follow(path)
+    box = serving_area(frames, points, candidates(times, frames, points), size)
+    if box:
+        _, _, near = follow(path, box)
+        seen = ~np.isnan(near[:, 0, 0])
+        points = np.where(seen[:, None, None], near, points)
+    return times, frames, points, candidates(times, frames, points), box
+
+
 def check_image(path: Path, times: np.ndarray, frames: np.ndarray, points: np.ndarray,
                 found: list[dict], out: Path) -> None:  # fmt: skip
     """Each candidate in a row: MOMENTS around the top of the toss, cropped to the player."""
@@ -140,10 +180,9 @@ def check_image(path: Path, times: np.ndarray, frames: np.ndarray, points: np.nd
 def find(paths: list[Path]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for path in paths:
-        fps, frames, points = follow(path)
-        times = video.frame_times(path)
-        found = candidates(times, frames, points)
-        (OUT / f"{path.stem}.json").write_text(json.dumps({"fps": fps, "candidates": found}))
+        times, frames, points, found, box = search(path)
+        record = {"fps": video.probe(path).fps, "candidates": found, "box": box}
+        (OUT / f"{path.stem}.json").write_text(json.dumps(record))
         check_image(path, times, frames, points, found, OUT / f"{path.stem}.jpg")
         print(f"{path.name}: {len(found)} candidates, check {OUT / path.stem}.jpg", flush=True)
 

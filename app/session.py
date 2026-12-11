@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from app import api, coach
-from core import history, video
+from core import history
 from strokes.serve import split
 
 # Median seconds a wrist stays up per serve over which the session is taken as slow motion (as
@@ -34,8 +34,7 @@ def main() -> None:
     args = parser.parse_args()
     earlier = history.load(args.player) if args.player else []  # an invalid ID fails first
 
-    _, frames, points = split.follow(args.video)
-    found = split.candidates(video.frame_times(args.video), frames, points)
+    found = split.search(args.video)[3]
     if not found:
         raise SystemExit("No encontramos saques en el video.")
     if np.median([c["up"] for c in found]) > SLOW_UP:

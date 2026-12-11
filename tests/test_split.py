@@ -25,6 +25,25 @@ def test_one_candidate_per_toss_at_the_highest_wrist():
     assert found[0]["seconds"] == round(85 * 4 / 60, 3) and found[0]["height"] == 1.0
 
 
+def test_serving_area_is_around_the_player_at_most_tosses():
+    points = np.full((100, len(pose.LANDMARKS), 2), np.nan)
+    frames = np.arange(100) * 4
+    for k, (x0, x1) in zip((10, 30, 50, 70, 90), [(800, 1000)] * 4 + [(0, 200)]):  # one elsewhere
+        points[k] = (x0 + x1) / 2, 500
+        points[k, 0], points[k, 1] = (x0, 300), (x1, 700)  # 400 px tall
+    found = [{"frame": int(frames[k])} for k in (10, 30, 50, 70, 90)]
+    side = 400 + 2 * pose.MARGIN * 400
+    assert split.serving_area(frames, points, found, (1920, 1080)) == (
+        int(900 - side / 2),
+        int(500 - side / 2),
+        int(900 + side / 2),
+        int(500 + side / 2),
+    )
+    assert split.serving_area(frames, points, [], (1920, 1080)) is None
+    near = points - (580, 180)  # the same player filling a 640 px frame
+    assert split.serving_area(frames, near, found, (640, 640)) is None
+
+
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 def test_retime_plays_a_slowed_span_at_real_speed(tmp_path, monkeypatch):
     source = tmp_path / "slow.mp4"
