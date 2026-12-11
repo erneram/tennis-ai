@@ -39,8 +39,9 @@ TEST_PLAYERS = {"pro01"}
 # videos found on Nov 9: amateurs in filmed lessons (yt1 to yt3) and the real-speed serves of a
 # compilation of several professionals (pro05). p01: five test videos without a serve, filmed on
 # Nov 20 from the front with no racket or ball (valid 0), for strokes/serve/gate.py. up: videos
-# uploaded to the app (docs/videos-subidos.md), first trained on on Nov 22.
-NEW = ("ea-", "jc-post", "pro04", "pro05", "yt", "p01", "up")
+# uploaded to the app (docs/videos-subidos.md), first trained on on Nov 22. hl: a new amateur,
+# three practice videos recorded on Dec 10.
+NEW = ("ea-", "hl-", "jc-post", "pro04", "pro05", "yt", "p01", "up")
 
 
 def toss_stretch(keypoints: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
